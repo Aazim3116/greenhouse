@@ -884,7 +884,13 @@ function triggerEnvironmentHazard() {
       10,
       Math.min(35, heatWave ? previousValue + change : previousValue - change)
     );
+    activeHazard = {
+      type,
+      name,
+      previousValue
+    };
     name = heatWave ? "Heatwave - temperature spike" : "Cold snap - temperature drop";
+    activeHazard.name = name;
   }
 
   if (type === "light") {
@@ -894,6 +900,11 @@ function triggerEnvironmentHazard() {
       ? Math.max(15, previousValue - (levelIntensity ? 40 : 30))
       : Math.min(100, previousValue + (levelIntensity ? 30 : 20));
     name = shadeFront ? "Cloud front - light loss" : "Solar flare - excess light";
+    activeHazard = {
+      type,
+      name,
+      previousValue
+    };
   }
 
   if (type === "water") {
@@ -918,31 +929,13 @@ function triggerEnvironmentHazard() {
       waterSupply = Math.min(100, waterSupply + (levelIntensity ? 8 : 12));
       name = "Rain burst - excess moisture";
     }
+    activeHazard = {
+      type,
+      name,
+      previousValue: null
+    };
   }
 
-  activeHazard = {
-    type,
-    name,
-    previousValue: type === "temperature"
-      ? (greenhouseTemperature + (name.includes("Heatwave") ? -1 : 1))
-      : type === "light"
-        ? (sunlight + (name.includes("Cloud") ? 1 : -1))
-        : null
-  };
-
-  if (type === "temperature") {
-    activeHazard.previousValue = greenhouseTemperature -
-      ((name.includes("Heatwave") ? 1 : -1) * (levelIntensity ? 7 : 5));
-  }
-  if (type === "light") {
-    activeHazard.previousValue = sunlight -
-      (name.includes("Cloud")
-        ? -(levelIntensity ? 40 : 30)
-        : (levelIntensity ? 30 : 20));
-  }
-
-  activeHazard.previousValue = Math.max(type === "temperature" ? 10 : 0,
-    Math.min(type === "temperature" ? 35 : 100, activeHazard.previousValue));
   hazardSeconds = duration;
 
   const alert = document.querySelector("#hazardAlert");
@@ -1120,6 +1113,7 @@ function startLevel(level) {
       { kicker: "Welcome to Greenhouse 02", title: "Enter the balanced-growth challenge", text: "Level 2 uses mixed crops, 75 water units, and faster moisture loss.", guide: false },
       { kicker: "Crop requirements", title: "Grow five lettuces and more", text: "You need 5 mature lettuces, 3 mature tomatoes, 2 mature carrots, 16 healthy crops, and 12 ready crops.", guide: false },
       { kicker: "Control the climate", title: "Keep every crop in range", text: "The greenhouse starts warmer. Adjust sunlight and temperature while watering frequently.", guide: false },
+      { kicker: "Environment hazards", title: "React to sudden changes", text: "Heatwaves, cold snaps, cloud fronts, solar flares, dry spells, and rain bursts occur throughout the challenge.", guide: false },
       { kicker: "Four-minute objective", title: "Complete the challenge", text: "Meet every crop and health target before the timer expires.", guide: false }
     ];
   } else {
