@@ -21,9 +21,46 @@ let gameScore = 0;
 let remainingTime = 180;
 let timerRunning = false;
 let challengeFinished = false;
-const HEALTHY_CROP_TARGET = 12;
-const READY_CROP_TARGET = 8;
+let activeLevel = 1;
 const HEALTHY_CROP_THRESHOLD = 80;
+const LEVEL_CONFIG = {
+  1: {
+    name: "Level 1",
+    timer: 180,
+    water: 100,
+    healthyTarget: 12,
+    readyTarget: 8,
+    moistureDecay: 1,
+    cropRequirements: null
+  },
+  2: {
+    name: "Level 2",
+    timer: 240,
+    water: 75,
+    healthyTarget: 16,
+    readyTarget: 12,
+    moistureDecay: 2,
+    cropRequirements: { lettuce: 5, tomato: 3, carrot: 2 }
+  }
+};
+
+let HEALTHY_CROP_TARGET = LEVEL_CONFIG[1].healthyTarget;
+let READY_CROP_TARGET = LEVEL_CONFIG[1].readyTarget;
+
+function getMatureCropCounts() {
+  const counts = { lettuce: 0, tomato: 0, carrot: 0, herb: 0 };
+  document.querySelectorAll(".plot.growth-mature").forEach((plot) => {
+    if (counts[plot.dataset.crop] !== undefined) counts[plot.dataset.crop] += 1;
+  });
+  return counts;
+}
+
+function cropRequirementsMet() {
+  const requirements = LEVEL_CONFIG[activeLevel].cropRequirements;
+  if (!requirements) return true;
+  const counts = getMatureCropCounts();
+  return Object.entries(requirements).every(([crop, target]) => counts[crop] >= target);
+}
 
 function updateHUD() {
   const matureCount = document.querySelectorAll(".growth-mature").length;
@@ -50,10 +87,22 @@ function updateHUD() {
 
   const healthyTarget = document.querySelector("#objectiveHealth");
   const readyTarget = document.querySelector("#objectiveReady");
+  const cropTarget = document.querySelector("#objectiveCrops");
   healthyTarget.textContent = `Healthy crops: ${Math.min(healthyPlots, HEALTHY_CROP_TARGET)} / ${HEALTHY_CROP_TARGET}`;
   readyTarget.textContent = `Ready crops: ${Math.min(matureCount, READY_CROP_TARGET)} / ${READY_CROP_TARGET}`;
   healthyTarget.classList.toggle("complete", healthyPlots >= HEALTHY_CROP_TARGET);
   readyTarget.classList.toggle("complete", matureCount >= READY_CROP_TARGET);
+
+  if (LEVEL_CONFIG[activeLevel].cropRequirements) {
+    const counts = getMatureCropCounts();
+    cropTarget.textContent =
+      `Crops: Lettuce ${counts.lettuce}/5, Tomato ${counts.tomato}/3, Carrot ${counts.carrot}/2`;
+    cropTarget.classList.toggle("optional-objective", false);
+    cropTarget.classList.toggle("complete", cropRequirementsMet());
+  } else {
+    cropTarget.textContent = "Mixed crop challenge";
+    cropTarget.classList.toggle("optional-objective", true);
+  }
 
   evaluateChallenge(healthyPlots, matureCount);
 }
@@ -74,7 +123,9 @@ function updateTimer() {
     ).length;
     const matureCount = document.querySelectorAll(".growth-mature").length;
 
-    if (healthyPlots >= HEALTHY_CROP_TARGET && matureCount >= READY_CROP_TARGET) {
+    if (healthyPlots >= HEALTHY_CROP_TARGET &&
+        matureCount >= READY_CROP_TARGET &&
+        cropRequirementsMet()) {
       showChallengeResult(true);
     } else {
       timerRunning = false;
@@ -89,7 +140,9 @@ function updateTimer() {
 
 function evaluateChallenge(healthyPlots, matureCount) {
   if (!timerRunning || challengeFinished) return;
-  if (healthyPlots >= HEALTHY_CROP_TARGET && matureCount >= READY_CROP_TARGET) {
+  if (healthyPlots >= HEALTHY_CROP_TARGET &&
+      matureCount >= READY_CROP_TARGET &&
+      cropRequirementsMet()) {
     showChallengeResult(true);
   }
 }
@@ -113,17 +166,23 @@ function showChallengeResult(success, reason = "") {
   resultCard.classList.toggle("success", success);
   resultIcon.textContent = success ? "✓" : "×";
   resultIcon.className = `result-icon ${success ? "success" : "failure"}`;
-  resultKicker.textContent = success ? "Level 1 Victory" : "Level 1 Failed";
+  resultKicker.textContent = success
+    ? `${LEVEL_CONFIG[activeLevel].name} Victory`
+    : `${LEVEL_CONFIG[activeLevel].name} Failed`;
   resultTitle.textContent = success ? "Greenhouse Objectives Achieved" : "Crop Failure";
   resultText.textContent = success
-    ? `You maintained ${HEALTHY_CROP_TARGET} healthy crops and grew ${READY_CROP_TARGET} ready crops.`
-    : reason || `The timer expired before ${HEALTHY_CROP_TARGET} healthy crops and ${READY_CROP_TARGET} ready crops were achieved.`;
+    ? `You maintained ${HEALTHY_CROP_TARGET} healthy crops, grew ${READY_CROP_TARGET} ready crops, and met all crop requirements.`
+    : reason || `The timer expired before all Level ${activeLevel} objectives were achieved.`;
   document.querySelector("#resultScore").textContent = String(gameScore);
   document.querySelector("#resultTime").textContent =
     `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
   document.querySelector("#resultHealth").textContent =
     document.querySelector("#averageHealth").textContent;
-  retryButton.textContent = success ? "Play Level 1 Again" : "Retry Level 1";
+  if (success && activeLevel === 1) {
+    retryButton.textContent = "Continue to Level 2";
+  } else {
+    retryButton.textContent = success ? "Replay Level 2" : `Retry ${LEVEL_CONFIG[activeLevel].name}`;
+  }
   result.classList.remove("hidden");
   interactionHint.textContent = success
     ? "Challenge complete - replay or adjust the greenhouse"
@@ -776,7 +835,8 @@ temperatureIncrease.addEventListener("click", () => setGreenhouseTemperature(gre
 
 window.setInterval(() => {
   document.querySelectorAll(".plot").forEach((plot) => {
-    plot.dataset.moisture = String(Math.max(20, Number(plot.dataset.moisture || 62) - 1));
+    const decay = LEVEL_CONFIG[activeLevel].moistureDecay;
+    plot.dataset.moisture = String(Math.max(20, Number(plot.dataset.moisture || 62) - decay));
   });
   updateWaterStatus();
   updateCropHealth();
@@ -788,7 +848,7 @@ window.setInterval(updateTimer, 1000);
 
 window.addEventListener("resize", setPlayerPosition);
 
-const tutorialSteps = [
+let tutorialSteps = [
   {
     kicker: "Welcome to Greenhouse 01",
     title: "Learn the growing basics",
@@ -833,7 +893,9 @@ function renderTutorialStep() {
   tutorialText.textContent = step.text;
   controlGuide.style.display = step.guide ? "grid" : "none";
   nextTutorial.textContent =
-    tutorialStep === tutorialSteps.length - 1 ? "Start Level 1" : "Next";
+    tutorialStep === tutorialSteps.length - 1
+      ? `Start ${LEVEL_CONFIG[activeLevel].name}`
+      : "Next";
 }
 
 function finishTutorial() {
@@ -841,7 +903,7 @@ function finishTutorial() {
   levelIntro.setAttribute("aria-hidden", "true");
   timerRunning = true;
   interactionHint.textContent =
-    "Level 1 started - select a crop and move to a planting bed";
+    `${LEVEL_CONFIG[activeLevel].name} started - select a crop and move to a planting bed`;
   nextTutorial.blur();
 }
 
@@ -856,8 +918,83 @@ nextTutorial.addEventListener("click", () => {
 
 skipTutorial.addEventListener("click", finishTutorial);
 
+function startLevel(level) {
+  activeLevel = level;
+  const config = LEVEL_CONFIG[level];
+  HEALTHY_CROP_TARGET = config.healthyTarget;
+  READY_CROP_TARGET = config.readyTarget;
+  remainingTime = config.timer;
+  waterSupply = config.water;
+  waterDose = level === 2 ? 5 : 10;
+  sunlight = level === 2 ? 68 : 75;
+  greenhouseTemperature = level === 2 ? 24 : 22;
+  growLightsActive = true;
+  ventilationActive = true;
+  careScore = 0;
+  gameScore = 0;
+  challengeFinished = false;
+  timerRunning = false;
+
+  const greenhouse = document.querySelector(".greenhouse");
+  greenhouse.classList.toggle("level-2", level === 2);
+  document.querySelector("#greenhouseTitle").textContent =
+    level === 2 ? "Greenhouse 02" : "Greenhouse 01";
+  document.querySelector("#missionTitle").textContent =
+    level === 2 ? "Complete mixed-crop challenge" : "Complete Level 1 challenge";
+  document.querySelector(".intro-topline span").textContent = config.name;
+  document.querySelector("#levelResult").classList.add("hidden");
+  document.querySelector("#gameTimer").textContent =
+    `${String(Math.floor(remainingTime / 60)).padStart(2, "0")}:${String(remainingTime % 60).padStart(2, "0")}`;
+
+  document.querySelectorAll(".plot").forEach((plot, index) => {
+    const crop = crops[index];
+    plot.dataset.crop = crop;
+    plot.dataset.moisture = "62";
+    plot.dataset.growth = level === 2 ? String([35, 58, 78, 88][index % 4]) : String([20, 42, 68, 88][index % 4]);
+    plot.dataset.health = "100";
+    plot.className = `plot ${crop}`;
+    plot.setAttribute("aria-label", `${cropProfiles[crop].name} planting plot`);
+  });
+
+  tutorialStep = 0;
+  if (level === 2) {
+    tutorialSteps = [
+      { kicker: "Welcome to Greenhouse 02", title: "Enter the balanced-growth challenge", text: "Level 2 uses mixed crops, 75 water units, and faster moisture loss.", guide: false },
+      { kicker: "Crop requirements", title: "Grow five lettuces and more", text: "You need 5 mature lettuces, 3 mature tomatoes, 2 mature carrots, 16 healthy crops, and 12 ready crops.", guide: false },
+      { kicker: "Control the climate", title: "Keep every crop in range", text: "The greenhouse starts warmer. Adjust sunlight and temperature while watering frequently.", guide: false },
+      { kicker: "Four-minute objective", title: "Complete the challenge", text: "Meet every crop and health target before the timer expires.", guide: false }
+    ];
+  } else {
+    tutorialSteps = [
+      { kicker: "Welcome to Greenhouse 01", title: "Learn the growing basics", text: "Select a crop, plant it in a matching bed, and keep its light, water, and temperature levels in the healthy range.", guide: true },
+      { kicker: "Move and interact", title: "Explore the greenhouse", text: "Use WASD or the arrow keys to move. Press E near a plot or click it directly.", guide: true },
+      { kicker: "Control the environment", title: "Balance greenhouse systems", text: "Adjust sunlight, ventilation and temperature, and set the watering dose.", guide: false },
+      { kicker: "Level 1 objective", title: "Grow a healthy greenhouse", text: "Maintain 12 healthy crops and reach 8 ready crops before the timer expires.", guide: false }
+    ];
+  }
+
+  levelIntro.classList.remove("hidden");
+  levelIntro.removeAttribute("aria-hidden");
+  document.querySelector("#lightRange").value = String(sunlight);
+  document.querySelector("#lightValue").textContent = `${sunlight}%`;
+  document.querySelector("#temperatureRange").value = String(greenhouseTemperature);
+  document.querySelector("#temperatureValue").textContent = `${greenhouseTemperature}°C`;
+  renderTutorialStep();
+  updateLightStatus();
+  updateWaterStatus();
+  updateTemperatureStatus();
+  updateGrowthStatus();
+  updateCropHealth();
+  updateHUD();
+}
+
 document.querySelector("#retryLevel").addEventListener("click", () => {
-  window.location.reload();
+  if (challengeFinished && activeLevel === 1 &&
+      document.querySelector(".result-card").classList.contains("success")) {
+    startLevel(2);
+  } else {
+    startLevel(activeLevel);
+  }
 });
 
 renderTutorialStep();
