@@ -23,6 +23,13 @@ body {
     linear-gradient(145deg, #dcebd8 0%, #b9d3bd 100%);
 }
 
+button:focus-visible,
+input:focus-visible,
+.plot:focus-visible {
+  outline: 3px solid rgba(239, 198, 107, 0.95);
+  outline-offset: 3px;
+}
+
 .game-shell {
   width: min(1120px, calc(100% - 32px));
   margin: 24px auto;
@@ -437,6 +444,23 @@ body {
 
 .level-objectives span.complete {
   color: #557f50;
+}
+
+.objective-progress {
+  height: 5px;
+  margin-top: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #dde5d8;
+}
+
+.objective-progress span {
+  height: 100%;
+  display: block;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #6d9a62, #557f50);
+  transition: width 180ms ease;
 }
 
 .level-objectives span.optional-objective {
@@ -1909,6 +1933,10 @@ body {
   }
 
   .hud-metrics {
+    display: flex;
+  }
+
+  .hud-metrics div {
     display: none;
   }
 

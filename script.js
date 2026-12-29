@@ -75,6 +75,26 @@ function hazardRequirementsMet() {
   return activeLevel !== 2 || hazardResponses >= 3;
 }
 
+function updateObjectiveProgress() {
+  const healthyPlots = [...document.querySelectorAll(".plot")].filter((plot) =>
+    Number(plot.dataset.health || 100) >= HEALTHY_CROP_THRESHOLD
+  ).length;
+  const matureCount = document.querySelectorAll(".growth-mature").length;
+  const requirements = [
+    healthyPlots >= HEALTHY_CROP_TARGET,
+    matureCount >= READY_CROP_TARGET
+  ];
+
+  if (activeLevel === 2) {
+    requirements.push(cropRequirementsMet(), hazardRequirementsMet());
+  }
+
+  const completed = requirements.filter(Boolean).length;
+  const progress = Math.round((completed / requirements.length) * 100);
+  const fill = document.querySelector("#objectiveProgressFill");
+  if (fill) fill.style.width = `${progress}%`;
+}
+
 function updateHUD() {
   const matureCount = document.querySelectorAll(".growth-mature").length;
   const healthyPlots = [...document.querySelectorAll(".plot")].filter((plot) =>
@@ -126,6 +146,7 @@ function updateHUD() {
     hazardTarget.textContent = "Level 1 hazard training";
     hazardTarget.classList.toggle("optional-objective", true);
   }
+  updateObjectiveProgress();
 
   evaluateChallenge(healthyPlots, matureCount);
 }
@@ -1268,6 +1289,7 @@ function startLevel(level) {
   challengeFinished = false;
   timerRunning = false;
   gameState = "intro";
+  document.title = `${config.name} - Greenhouse Environment`;
   activeHazard = null;
   hazardExtraMoistureDecay = 0;
   hazardTypeIndex = 0;
