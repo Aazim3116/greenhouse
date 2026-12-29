@@ -131,6 +131,48 @@ body {
   transform: rotate(45deg) scale(0.78);
 }
 
+.status-icon.water {
+  border-radius: 45% 55% 55% 45%;
+  background: #73a9b7;
+  box-shadow: inset 0 0 0 7px #b8d3d7;
+  transform: rotate(45deg) scale(0.78);
+}
+
+.hud-metrics {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.hud-metrics div {
+  min-width: 72px;
+  display: grid;
+  padding: 7px 9px;
+  border: 1px solid #dbe4d8;
+  border-radius: 9px;
+  background: #f8faf3;
+  text-align: right;
+}
+
+.hud-metrics span {
+  color: #879486;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.hud-metrics strong {
+  margin-top: 2px;
+  color: #315743;
+  font-family: Georgia, serif;
+  font-size: 16px;
+}
+
+.hud-metrics div:last-child strong.timer-warning {
+  color: #b55d49;
+}
+
 .greenhouse {
   position: relative;
   height: 620px;
@@ -140,6 +182,75 @@ body {
     linear-gradient(135deg, rgba(255, 255, 255, 0.28) 25%, transparent 25%) 0 0 / 80px 80px,
     #c7ddd3;
   border-bottom: 1px solid #cedbd0;
+}
+
+.game-hud {
+  position: absolute;
+  z-index: 40;
+  left: 18px;
+  top: 18px;
+  width: 210px;
+  overflow: hidden;
+  border: 1px solid rgba(79, 117, 101, 0.42);
+  border-radius: 10px;
+  background: rgba(248, 249, 241, 0.94);
+  box-shadow: 0 8px 22px rgba(35, 67, 52, 0.14);
+}
+
+.hud-title {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-bottom: 1px solid #dce5da;
+}
+
+.hud-title span {
+  color: #879486;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.hud-title strong {
+  color: #355843;
+  font-family: Georgia, serif;
+  font-size: 12px;
+}
+
+.hud-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.hud-grid div {
+  display: grid;
+  gap: 2px;
+  min-height: 48px;
+  align-content: center;
+  padding: 7px 9px;
+  border-right: 1px solid #e2e8df;
+  border-bottom: 1px solid #e2e8df;
+}
+
+.hud-grid div:nth-child(2n) {
+  border-right: 0;
+}
+
+.hud-grid div:nth-child(n+3) {
+  border-bottom: 0;
+}
+
+.hud-grid span {
+  color: #879486;
+  font-size: 8px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.hud-grid strong {
+  color: #355843;
+  font-size: 12px;
 }
 
 .greenhouse::before {
@@ -1295,6 +1406,14 @@ body {
     display: none;
   }
 
+  .hud-metrics div:first-child {
+    display: none;
+  }
+
+  .game-hud {
+    width: 190px;
+  }
+
   .greenhouse {
     height: 580px;
   }
@@ -1334,6 +1453,14 @@ body {
   }
 
   .environment-status .status-item:nth-child(n+2) {
+    display: none;
+  }
+
+  .hud-metrics {
+    display: none;
+  }
+
+  .game-hud {
     display: none;
   }
 

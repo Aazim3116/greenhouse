@@ -17,6 +17,49 @@ let waterDose = 10;
 let greenhouseTemperature = 22;
 let ventilationActive = true;
 let careScore = 0;
+let gameScore = 0;
+let remainingTime = 180;
+let timerRunning = true;
+
+function updateHUD() {
+  const matureCount = document.querySelectorAll(".growth-mature").length;
+  const healthyPlots = [...document.querySelectorAll(".plot")].filter((plot) =>
+    Number(plot.dataset.health || 100) >= 80
+  ).length;
+  const averageHealth = document.querySelector("#averageHealth")?.textContent || "100%";
+
+  gameScore = careScore * 10 + matureCount * 20;
+  document.querySelector("#gameScore").textContent = String(gameScore);
+  document.querySelector("#hudCropHealth").textContent = averageHealth;
+  document.querySelector("#hudHealthyPlots").textContent =
+    `${healthyPlots} / ${document.querySelectorAll(".plot").length}`;
+  document.querySelector("#hudReadyCrops").textContent = String(matureCount);
+  document.querySelector("#hudWaterSupply").textContent = `${waterSupply}u`;
+  document.querySelector("#waterStatus").textContent = `${waterSupply}u`;
+
+  document.querySelector("#lightStatus").textContent =
+    growLightsActive ? `${sunlight}%` : "Off";
+  document.querySelector("#temperatureStatus").textContent =
+    `${greenhouseTemperature}°C`;
+  document.querySelector("#humidityStatus").textContent =
+    document.querySelector(".status-item:nth-child(4) strong")?.textContent || "62%";
+}
+
+function updateTimer() {
+  if (!timerRunning) return;
+  remainingTime = Math.max(0, remainingTime - 1);
+  const minutes = Math.floor(remainingTime / 60);
+  const seconds = remainingTime % 60;
+  const timer = document.querySelector("#gameTimer");
+  timer.textContent =
+    `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  timer.classList.toggle("timer-warning", remainingTime <= 30);
+
+  if (remainingTime === 0) {
+    timerRunning = false;
+    interactionHint.textContent = "Time's up - greenhouse session complete";
+  }
+}
 
 function createPlant(crop) {
   const plant = document.createElement("div");
@@ -196,6 +239,7 @@ function updateCropHealth() {
     careScore += 1;
   }
   document.querySelector("#careScore").textContent = String(careScore);
+  updateHUD();
 }
 
 function updateGrowthStatus() {
@@ -233,6 +277,7 @@ function updateGrowthStatus() {
       `Plot ${number}: ${profile.name}. Growth ${stage}, ${Math.round(growth)}%. Light ${profile.light}%, water ${profile.water}, temperature ${profile.temperature[0]}-${profile.temperature[1]}C`
     );
   });
+  updateHUD();
 }
 
 function updateLightStatus() {
@@ -276,6 +321,7 @@ function updateLightStatus() {
   } else {
     lightValue.textContent = "Optimal";
   }
+  updateHUD();
 }
 
 function updateWaterStatus() {
@@ -317,6 +363,7 @@ function updateWaterStatus() {
   );
   if (humidityStatus) humidityStatus.querySelector("strong").textContent = `${average}%`;
   document.querySelector("#waterSupply").textContent = `${waterSupply}u`;
+  updateHUD();
 
   return { dry, optimal, saturated, average };
 }
@@ -405,6 +452,7 @@ function updateTemperatureStatus() {
 
   document.querySelector("#temperatureValue").textContent = `${greenhouseTemperature}°C`;
   document.querySelector("#temperatureRange").value = String(greenhouseTemperature);
+  updateHUD();
   return { cold, optimal, hot };
 }
 
@@ -657,6 +705,7 @@ window.setInterval(() => {
 
 window.setInterval(updateGrowthStatus, 1000);
 window.setInterval(updateCropHealth, 5000);
+window.setInterval(updateTimer, 1000);
 
 window.addEventListener("resize", setPlayerPosition);
 setPlayerPosition();
@@ -665,4 +714,5 @@ updateWaterStatus();
 updateTemperatureStatus();
 updateGrowthStatus();
 updateCropHealth();
+updateHUD();
 window.requestAnimationFrame(movePlayer);

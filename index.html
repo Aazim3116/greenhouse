@@ -22,27 +22,68 @@
             <span class="status-icon sun" aria-hidden="true"></span>
             <div>
               <span>Light</span>
-              <strong>Optimal</strong>
+              <strong id="lightStatus">75%</strong>
             </div>
           </div>
           <div class="status-item">
             <span class="status-icon temperature" aria-hidden="true"></span>
             <div>
               <span>Temperature</span>
-              <strong>22°C</strong>
+              <strong id="temperatureStatus">22°C</strong>
+            </div>
+          </div>
+          <div class="status-item">
+            <span class="status-icon water" aria-hidden="true"></span>
+            <div>
+              <span>Water</span>
+              <strong id="waterStatus">100u</strong>
             </div>
           </div>
           <div class="status-item">
             <span class="status-icon humidity" aria-hidden="true"></span>
             <div>
               <span>Humidity</span>
-              <strong>68%</strong>
+              <strong id="humidityStatus">62%</strong>
             </div>
+          </div>
+        </div>
+        <div class="hud-metrics" aria-label="Game score and timer">
+          <div>
+            <span>Score</span>
+            <strong id="gameScore">0</strong>
+          </div>
+          <div>
+            <span>Time</span>
+            <strong id="gameTimer">03:00</strong>
           </div>
         </div>
       </header>
 
       <section class="greenhouse" aria-label="Greenhouse growing environment">
+        <aside class="game-hud" aria-label="Greenhouse game information">
+          <div class="hud-title">
+            <span>Mission</span>
+            <strong>Maintain healthy crops</strong>
+          </div>
+          <div class="hud-grid">
+            <div>
+              <span>Crop health</span>
+              <strong id="hudCropHealth">100%</strong>
+            </div>
+            <div>
+              <span>Healthy plots</span>
+              <strong id="hudHealthyPlots">20 / 20</strong>
+            </div>
+            <div>
+              <span>Ready crops</span>
+              <strong id="hudReadyCrops">0</strong>
+            </div>
+            <div>
+              <span>Water supply</span>
+              <strong id="hudWaterSupply">100u</strong>
+            </div>
+          </div>
+        </aside>
         <aside class="control-console" aria-label="Greenhouse controls">
           <div class="console-heading">
             <span>System</span>
