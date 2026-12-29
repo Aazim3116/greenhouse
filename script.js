@@ -1,8 +1,8 @@
 const cropProfiles = {
-  lettuce: { name: "Lettuce", growth: "45 sec", water: "1 unit", soil: "Loamy", light: 70, moisture: [55, 75] },
-  tomato: { name: "Tomato", growth: "90 sec", water: "2 units", soil: "Rich", light: 85, moisture: [60, 80] },
-  carrot: { name: "Carrot", growth: "70 sec", water: "1 unit", soil: "Sandy", light: 65, moisture: [50, 70] },
-  herb: { name: "Herbs", growth: "55 sec", water: "1 unit", soil: "Light", light: 60, moisture: [50, 65] }
+  lettuce: { name: "Lettuce", growth: "45 sec", water: "1 unit", soil: "Loamy", light: 70, moisture: [55, 75], temperature: [16, 22] },
+  tomato: { name: "Tomato", growth: "90 sec", water: "2 units", soil: "Rich", light: 85, moisture: [60, 80], temperature: [20, 28] },
+  carrot: { name: "Carrot", growth: "70 sec", water: "1 unit", soil: "Sandy", light: 65, moisture: [50, 70], temperature: [12, 20] },
+  herb: { name: "Herbs", growth: "55 sec", water: "1 unit", soil: "Light", light: 60, moisture: [50, 65], temperature: [18, 24] }
 };
 
 const cropZones = ["lettuce", "tomato", "carrot", "herb"];
@@ -14,6 +14,8 @@ let sunlight = 75;
 let growLightsActive = true;
 let waterSupply = 100;
 let waterDose = 10;
+let greenhouseTemperature = 22;
+let ventilationActive = true;
 
 function createPlant(crop) {
   const plant = document.createElement("div");
@@ -42,7 +44,7 @@ function updatePlotCrop(plot, crop) {
   const profile = cropProfiles[crop];
   const plant = createPlant(crop);
   const requirements = plot.querySelector(".growth-requirements");
-  requirements.innerHTML = `${profile.growth}<br>Water ${profile.water}<br>Light ${profile.light}%<br>Moisture ${Math.round(plot.dataset.moisture || 60)}%`;
+  requirements.innerHTML = `${profile.growth}<br>Water ${profile.water}<br>Light ${profile.light}%<br>Moisture ${Math.round(plot.dataset.moisture || 60)}%<br>Temp ${profile.temperature[0]}-${profile.temperature[1]}C`;
 
   const number = plot.querySelector(".plot-number");
   plot.prepend(plant);
@@ -50,6 +52,7 @@ function updatePlotCrop(plot, crop) {
   plot.setAttribute("aria-label", `Plot ${number.textContent}: ${profile.name}. Growth ${profile.growth}, water ${profile.water}, soil ${profile.soil}, light ${profile.light}%`);
   updateLightStatus();
   updateWaterStatus();
+  updateTemperatureStatus();
 }
 
 cropZones.forEach((zoneCrop) => {
@@ -82,7 +85,7 @@ cropZones.forEach((zoneCrop) => {
 
   const requirements = document.createElement("span");
   requirements.className = "growth-requirements";
-  requirements.innerHTML = `${profile.growth}<br>Water ${profile.water}<br>Light ${profile.light}%<br>Moisture 62%`;
+  requirements.innerHTML = `${profile.growth}<br>Water ${profile.water}<br>Light ${profile.light}%<br>Moisture 62%<br>Temp ${profile.temperature[0]}-${profile.temperature[1]}C`;
 
   plot.append(plant, requirements, number);
   plot.tabIndex = 0;
@@ -221,6 +224,56 @@ function waterPlot(plot) {
   return true;
 }
 
+function updateTemperatureStatus() {
+  let cold = 0;
+  let optimal = 0;
+  let hot = 0;
+
+  document.querySelectorAll(".plot").forEach((plot) => {
+    const crop = cropProfiles[plot.dataset.crop];
+    plot.classList.remove("temperature-cold", "temperature-optimal", "temperature-hot");
+
+    if (greenhouseTemperature < crop.temperature[0]) {
+      cold += 1;
+      plot.classList.add("temperature-cold");
+    } else if (greenhouseTemperature > crop.temperature[1]) {
+      hot += 1;
+      plot.classList.add("temperature-hot");
+    } else {
+      optimal += 1;
+      plot.classList.add("temperature-optimal");
+    }
+
+    const moisture = Number(plot.dataset.moisture || 62);
+    const requirements = plot.querySelector(".growth-requirements");
+    requirements.innerHTML =
+      `${crop.growth}<br>Water ${crop.water}<br>Light ${crop.light}%` +
+      `<br>Moisture ${Math.round(moisture)}%<br>Temp ${crop.temperature[0]}-${crop.temperature[1]}C`;
+  });
+
+  const temperatureStatus = [...document.querySelectorAll(".status-item")].find((item) =>
+    item.textContent.includes("Temperature")
+  );
+  if (temperatureStatus) {
+    const value = temperatureStatus.querySelector("strong");
+    if (!ventilationActive && greenhouseTemperature > 28) {
+      value.textContent = `${greenhouseTemperature}°C Hot`;
+    } else if (cold > 0 && hot === 0) {
+      value.textContent = `${greenhouseTemperature}°C Cold`;
+    } else if (hot > 0 && cold === 0) {
+      value.textContent = `${greenhouseTemperature}°C Hot`;
+    } else if (cold > 0 || hot > 0) {
+      value.textContent = `${greenhouseTemperature}°C Mixed`;
+    } else {
+      value.textContent = `${greenhouseTemperature}°C Optimal`;
+    }
+  }
+
+  document.querySelector("#temperatureValue").textContent = `${greenhouseTemperature}°C`;
+  document.querySelector("#temperatureRange").value = String(greenhouseTemperature);
+  return { cold, optimal, hot };
+}
+
 const greenhouse = document.querySelector(".greenhouse");
 const player = document.querySelector("#player");
 const interactionHint = document.querySelector("#interactionHint");
@@ -234,7 +287,9 @@ cropOptions.forEach((option) => {
     option.classList.add("active");
     selectedCrop = option.dataset.crop;
     const profile = cropProfiles[selectedCrop];
-    interactionHint.textContent = `${profile.name} selected - ${profile.growth}, ${profile.water} water, ${profile.light}% light`;
+    interactionHint.textContent =
+      `${profile.name} selected - ${profile.growth}, ${profile.water} water, ` +
+      `${profile.light}% light, ${profile.temperature[0]}-${profile.temperature[1]}°C`;
   });
 });
 
@@ -361,6 +416,10 @@ controlButtons.forEach((button) => {
       growLightsActive = isActive;
       updateLightStatus();
     }
+    if (statusName === "Temperature") {
+      ventilationActive = isActive;
+      updateTemperatureStatus();
+    }
     const statusItem = [...document.querySelectorAll(".status-item")].find((item) =>
       item.textContent.includes(statusName)
     );
@@ -369,7 +428,7 @@ controlButtons.forEach((button) => {
       const statusValue = statusItem.querySelector("strong");
       if (isActive) {
         if (statusName === "Light") updateLightStatus();
-        if (statusName === "Temperature") statusValue.textContent = "24°C";
+        if (statusName === "Temperature") updateTemperatureStatus();
         if (statusName === "Humidity") statusValue.textContent = "68%";
       } else {
         statusValue.textContent = statusName === "Light" ? "Off" : "Manual";
@@ -412,6 +471,33 @@ function setWaterDose(value) {
 waterRange.addEventListener("input", (event) => setWaterDose(Number(event.target.value)));
 waterDecrease.addEventListener("click", () => setWaterDose(waterDose - 5));
 waterIncrease.addEventListener("click", () => setWaterDose(waterDose + 5));
+
+const temperatureRange = document.querySelector("#temperatureRange");
+const temperatureValue = document.querySelector("#temperatureValue");
+const temperatureDecrease = document.querySelector("#temperatureDecrease");
+const temperatureIncrease = document.querySelector("#temperatureIncrease");
+
+function setGreenhouseTemperature(value) {
+  greenhouseTemperature = Math.max(10, Math.min(35, value));
+  temperatureRange.value = String(greenhouseTemperature);
+  temperatureValue.textContent = `${greenhouseTemperature}°C`;
+
+  if (ventilationActive && greenhouseTemperature > 28) {
+    greenhouseTemperature = 28;
+    temperatureRange.value = "28";
+    temperatureValue.textContent = "28°C";
+  }
+
+  updateTemperatureStatus();
+  interactionHint.textContent =
+    greenhouseTemperature > 28
+      ? "Temperature too high - ventilation is limiting heat"
+      : `Greenhouse temperature set to ${greenhouseTemperature}°C`;
+}
+
+temperatureRange.addEventListener("input", (event) => setGreenhouseTemperature(Number(event.target.value)));
+temperatureDecrease.addEventListener("click", () => setGreenhouseTemperature(greenhouseTemperature - 1));
+temperatureIncrease.addEventListener("click", () => setGreenhouseTemperature(greenhouseTemperature + 1));
 
 window.setInterval(() => {
   document.querySelectorAll(".plot").forEach((plot) => {

@@ -29,7 +29,7 @@
             <span class="status-icon temperature" aria-hidden="true"></span>
             <div>
               <span>Temperature</span>
-              <strong>24°C</strong>
+              <strong>22°C</strong>
             </div>
           </div>
           <div class="status-item">
@@ -67,6 +67,15 @@
             <span>Ventilation</span>
             <strong>ON</strong>
           </button>
+          <div class="temperature-controller" aria-label="Greenhouse temperature control">
+            <button type="button" id="temperatureDecrease" aria-label="Decrease greenhouse temperature">−</button>
+            <label for="temperatureRange">
+              <span>Temperature</span>
+              <input id="temperatureRange" type="range" min="10" max="35" step="1" value="22" />
+            </label>
+            <strong id="temperatureValue">22°C</strong>
+            <button type="button" id="temperatureIncrease" aria-label="Increase greenhouse temperature">+</button>
+          </div>
           <button class="console-control active" type="button" data-control="Humidity" aria-pressed="true">
             <span class="console-symbol">◉</span>
             <span>Water mist</span>
