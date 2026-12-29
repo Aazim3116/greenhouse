@@ -704,11 +704,11 @@ function isPlayerPositionBlocked(x, y) {
   });
 }
 
-function setPlayerPosition() {
+function setPlayerPosition(previousX = null, previousY = null) {
   const maxX = greenhouse.clientWidth - 24;
   const maxY = greenhouse.clientHeight - 28;
-  const previousX = playerX;
-  const previousY = playerY;
+  if (previousX === null) previousX = playerX;
+  if (previousY === null) previousY = playerY;
   const candidateX = Math.max(24, Math.min(maxX, playerX));
   const candidateY = Math.max(74, Math.min(maxY, playerY));
 
@@ -785,6 +785,7 @@ function interactWithPlot(plot) {
   const planted = `Plot ${plotNumber}: ${profile.name} planted - ${profile.growth}, ${profile.water} water`;
   interactionHint.textContent = planted;
   waterPlot(plot);
+  return true;
 }
 
 document.addEventListener("keydown", (event) => {
@@ -805,12 +806,14 @@ document.addEventListener("keyup", (event) => {
 });
 
 function movePlayer() {
+  const previousX = playerX;
+  const previousY = playerY;
   if (keys.has("arrowup") || keys.has("w")) playerY -= moveSpeed;
   if (keys.has("arrowdown") || keys.has("s")) playerY += moveSpeed;
   if (keys.has("arrowleft") || keys.has("a")) playerX -= moveSpeed;
   if (keys.has("arrowright") || keys.has("d")) playerX += moveSpeed;
 
-  if (keys.size > 0) setPlayerPosition();
+  if (keys.size > 0) setPlayerPosition(previousX, previousY);
   window.requestAnimationFrame(movePlayer);
 }
 
