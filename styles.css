@@ -153,6 +153,186 @@ body {
   pointer-events: none;
 }
 
+.control-console {
+  position: absolute;
+  z-index: 20;
+  right: 18px;
+  bottom: 18px;
+  width: 178px;
+  display: grid;
+  gap: 5px;
+  padding: 9px;
+  border: 2px solid #4f7565;
+  border-radius: 10px;
+  background: rgba(238, 241, 226, 0.96);
+  box-shadow: 0 8px 22px rgba(35, 67, 52, 0.18);
+}
+
+.console-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 2px 3px 5px;
+  border-bottom: 1px solid #ccd7c9;
+}
+
+.console-heading span {
+  color: #78867b;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.console-heading strong {
+  font-family: Georgia, serif;
+  font-size: 11px;
+}
+
+.console-control {
+  min-height: 34px;
+  display: grid;
+  grid-template-columns: 25px 1fr 34px;
+  align-items: center;
+  border: 1px solid #c8d5c8;
+  border-radius: 7px;
+  background: #f8f9f1;
+  color: #52675a;
+  font: 700 10px "Trebuchet MS", sans-serif;
+  cursor: pointer;
+}
+
+.console-control:hover {
+  background: #eef4e9;
+}
+
+.console-control strong {
+  color: #b05a46;
+  font-size: 9px;
+}
+
+.console-control.active strong {
+  color: #557f50;
+}
+
+.console-control.active .console-symbol {
+  background: #dceadb;
+}
+
+.console-symbol {
+  width: 21px;
+  height: 21px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #ece9dc;
+  color: #607d66;
+  font-size: 11px;
+}
+
+.player {
+  position: absolute;
+  z-index: 30;
+  left: 48%;
+  top: 520px;
+  width: 42px;
+  height: 62px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition: left 35ms linear, top 35ms linear;
+}
+
+.player-shadow {
+  position: absolute;
+  left: 4px;
+  bottom: -5px;
+  width: 34px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(40, 58, 45, 0.24);
+}
+
+.player-body {
+  position: absolute;
+  left: 8px;
+  bottom: 0;
+  width: 26px;
+  height: 44px;
+  border: 3px solid #315743;
+  border-radius: 10px 10px 5px 5px;
+  background: #6f9874;
+}
+
+.player-head {
+  position: absolute;
+  left: 2px;
+  top: -21px;
+  width: 17px;
+  height: 20px;
+  border: 3px solid #315743;
+  border-radius: 50% 50% 45% 45%;
+  background: #d9b58e;
+}
+
+.player-head::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  width: 21px;
+  height: 9px;
+  border-radius: 12px 12px 3px 3px;
+  background: #e8e1b8;
+  border: 2px solid #315743;
+}
+
+.player-arm {
+  position: absolute;
+  top: 9px;
+  width: 7px;
+  height: 23px;
+  border: 2px solid #315743;
+  border-radius: 5px;
+  background: #d9b58e;
+}
+
+.arm-left { left: -8px; transform: rotate(12deg); }
+.arm-right { right: -8px; transform: rotate(-12deg); }
+
+.player-tool {
+  position: absolute;
+  right: -13px;
+  bottom: 2px;
+  width: 5px;
+  height: 24px;
+  border-radius: 3px;
+  background: #7a8d8a;
+  transform: rotate(-20deg);
+}
+
+.interaction-hint {
+  position: absolute;
+  z-index: 31;
+  left: 50%;
+  bottom: 7px;
+  max-width: 260px;
+  padding: 7px 12px;
+  border: 1px solid rgba(23, 63, 53, 0.14);
+  border-radius: 18px;
+  background: rgba(255, 255, 247, 0.94);
+  box-shadow: 0 5px 16px rgba(42, 70, 52, 0.12);
+  color: #52675a;
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.movement-pad {
+  display: none;
+}
+
 .back-wall {
   position: absolute;
   inset: 54px 64px 0;
@@ -434,6 +614,22 @@ body {
   z-index: 2;
   transform: translateY(-3px);
   filter: brightness(1.05);
+}
+
+.plot.nearby {
+  z-index: 3;
+  outline: 3px solid #e8d77d;
+  outline-offset: 2px;
+  filter: brightness(1.08);
+}
+
+.plot.interacted {
+  animation: plot-pulse 420ms ease;
+}
+
+@keyframes plot-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); box-shadow: 0 0 18px rgba(232, 215, 125, 0.75); }
 }
 
 .plot::after {
@@ -783,5 +979,64 @@ body {
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: 8px 14px;
+  }
+
+  .control-console {
+    right: 8px;
+    bottom: 8px;
+    width: 138px;
+  }
+
+  .console-heading strong {
+    max-width: 78px;
+  }
+
+  .console-control {
+    grid-template-columns: 22px 1fr 28px;
+  }
+
+  .movement-pad {
+    position: absolute;
+    z-index: 32;
+    left: 8px;
+    bottom: 8px;
+    width: 108px;
+    height: 108px;
+    display: grid;
+    grid-template-columns: repeat(3, 34px);
+    grid-template-rows: repeat(3, 34px);
+  }
+
+  .movement-pad button {
+    border: 1px solid #aebead;
+    border-radius: 8px;
+    background: rgba(248, 249, 241, 0.94);
+    color: #466452;
+    font-size: 12px;
+    touch-action: none;
+  }
+
+  .movement-pad button[data-direction="up"] {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .movement-pad button[data-direction="left"] {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .movement-pad button[data-direction="down"] {
+    grid-column: 2;
+    grid-row: 3;
+  }
+
+  .movement-pad button[data-direction="right"] {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .interaction-hint {
+    bottom: 116px;
   }
 }

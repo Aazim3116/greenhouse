@@ -43,6 +43,49 @@
       </header>
 
       <section class="greenhouse" aria-label="Greenhouse growing environment">
+        <aside class="control-console" aria-label="Greenhouse controls">
+          <div class="console-heading">
+            <span>System</span>
+            <strong>Greenhouse Controls</strong>
+          </div>
+          <button class="console-control active" type="button" data-control="Light" aria-pressed="true">
+            <span class="console-symbol">☀</span>
+            <span>Grow lights</span>
+            <strong>ON</strong>
+          </button>
+          <button class="console-control active" type="button" data-control="Temperature" aria-pressed="true">
+            <span class="console-symbol">≈</span>
+            <span>Ventilation</span>
+            <strong>ON</strong>
+          </button>
+          <button class="console-control active" type="button" data-control="Humidity" aria-pressed="true">
+            <span class="console-symbol">◉</span>
+            <span>Water mist</span>
+            <strong>ON</strong>
+          </button>
+        </aside>
+
+        <div class="player" id="player" aria-label="Player character">
+          <span class="player-shadow"></span>
+          <span class="player-body">
+            <span class="player-head"></span>
+            <span class="player-arm arm-left"></span>
+            <span class="player-arm arm-right"></span>
+            <span class="player-tool"></span>
+          </span>
+        </div>
+
+        <div class="interaction-hint" id="interactionHint" aria-live="polite">
+          Move near a plot or control
+        </div>
+
+        <div class="movement-pad" aria-label="Movement controls">
+          <button type="button" data-direction="up" aria-label="Move up">▲</button>
+          <button type="button" data-direction="left" aria-label="Move left">◀</button>
+          <button type="button" data-direction="down" aria-label="Move down">▼</button>
+          <button type="button" data-direction="right" aria-label="Move right">▶</button>
+        </div>
+
         <div class="back-wall">
           <div class="wall-glass"></div>
           <div class="wall-beam beam-left"></div>
