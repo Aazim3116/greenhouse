@@ -177,8 +177,8 @@ function showChallengeResult(success, reason = "") {
   challengeFinished = true;
   timerRunning = false;
   gameState = success ? "won" : "lost";
-  saveLevelProgress(success);
   clearActiveHazard();
+  saveLevelProgress(success);
 
   const result = document.querySelector("#levelResult");
   const resultCard = result.querySelector(".result-card");
@@ -1098,6 +1098,7 @@ function updateHazardStatus() {
 }
 
 window.setInterval(() => {
+  if (!timerRunning || gameState !== "playing") return;
   document.querySelectorAll(".plot").forEach((plot) => {
     const decay = LEVEL_CONFIG[activeLevel].moistureDecay + hazardExtraMoistureDecay;
     plot.dataset.moisture = String(Math.max(20, Number(plot.dataset.moisture || 62) - decay));
@@ -1106,8 +1107,12 @@ window.setInterval(() => {
   updateCropHealth();
 }, 12000);
 
-window.setInterval(updateGrowthStatus, 1000);
-window.setInterval(updateCropHealth, 5000);
+window.setInterval(() => {
+  if (timerRunning && gameState === "playing") updateGrowthStatus();
+}, 1000);
+window.setInterval(() => {
+  if (timerRunning && gameState === "playing") updateCropHealth();
+}, 5000);
 window.setInterval(updateTimer, 1000);
 window.setInterval(updateHazardStatus, 1000);
 
@@ -1209,6 +1214,9 @@ function startLevel(level) {
   hazardSeconds = 0;
   hazardCountdown = level === 2 ? 15 : 20;
   document.querySelector("#hazardAlert").classList.add("hidden");
+  pauseOverlay.classList.add("hidden");
+  pauseButton.textContent = "Pause";
+  pauseButton.setAttribute("aria-label", "Pause game");
 
   document.querySelectorAll(".console-control").forEach((button) => {
     button.classList.add("active");

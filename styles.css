@@ -169,6 +169,22 @@ body {
   font-size: 16px;
 }
 
+.pause-button {
+  min-width: 58px;
+  height: 38px;
+  border: 1px solid #aebead;
+  border-radius: 9px;
+  background: #f8faf3;
+  color: #52675a;
+  font: 800 10px "Trebuchet MS", sans-serif;
+  cursor: pointer;
+}
+
+.pause-button:hover {
+  border-color: #78977e;
+  background: #e8efe2;
+}
+
 .hud-metrics div:last-child strong.timer-warning {
   color: #b55d49;
 }
@@ -506,6 +522,75 @@ body {
 
 .level-result.hidden {
   display: none;
+}
+
+.pause-overlay {
+  position: absolute;
+  z-index: 120;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(28, 61, 49, 0.48);
+  backdrop-filter: blur(3px);
+}
+
+.pause-overlay.hidden {
+  display: none;
+}
+
+.pause-card {
+  width: min(360px, calc(100% - 32px));
+  display: grid;
+  gap: 10px;
+  padding: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 16px;
+  background: #f8f9f1;
+  box-shadow: 0 22px 55px rgba(24, 53, 41, 0.28);
+  text-align: center;
+}
+
+.pause-kicker {
+  color: #879486;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+.pause-card h2 {
+  margin: 0;
+  color: #355843;
+  font-family: Georgia, serif;
+  font-size: 24px;
+}
+
+.pause-card p {
+  margin: 0;
+  color: #607365;
+  font-size: 12px;
+}
+
+.pause-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.pause-actions button {
+  height: 40px;
+  border: 1px solid #bfcdbf;
+  border-radius: 8px;
+  background: #f8f9f1;
+  color: #52675a;
+  font: 800 11px "Trebuchet MS", sans-serif;
+  cursor: pointer;
+}
+
+.pause-actions button.primary {
+  border-color: #557f50;
+  background: #557f50;
+  color: #fff;
 }
 
 .result-card {
