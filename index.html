@@ -72,6 +72,16 @@
             <span>Water mist</span>
             <strong>ON</strong>
           </button>
+          <div class="water-controller" aria-label="Water supply control">
+            <button type="button" id="waterDecrease" aria-label="Decrease watering dose">−</button>
+            <label for="waterRange">
+              <span>Water dose</span>
+              <input id="waterRange" type="range" min="5" max="20" step="5" value="10" />
+            </label>
+            <strong id="waterValue">10u</strong>
+            <button type="button" id="waterIncrease" aria-label="Increase watering dose">+</button>
+            <span class="water-supply">Supply <strong id="waterSupply">100u</strong></span>
+          </div>
         </aside>
 
         <div class="player" id="player" aria-label="Player character">

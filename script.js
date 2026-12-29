@@ -1,8 +1,8 @@
 const cropProfiles = {
-  lettuce: { name: "Lettuce", growth: "45 sec", water: "1 unit", soil: "Loamy", light: 70 },
-  tomato: { name: "Tomato", growth: "90 sec", water: "2 units", soil: "Rich", light: 85 },
-  carrot: { name: "Carrot", growth: "70 sec", water: "1 unit", soil: "Sandy", light: 65 },
-  herb: { name: "Herbs", growth: "55 sec", water: "1 unit", soil: "Light", light: 60 }
+  lettuce: { name: "Lettuce", growth: "45 sec", water: "1 unit", soil: "Loamy", light: 70, moisture: [55, 75] },
+  tomato: { name: "Tomato", growth: "90 sec", water: "2 units", soil: "Rich", light: 85, moisture: [60, 80] },
+  carrot: { name: "Carrot", growth: "70 sec", water: "1 unit", soil: "Sandy", light: 65, moisture: [50, 70] },
+  herb: { name: "Herbs", growth: "55 sec", water: "1 unit", soil: "Light", light: 60, moisture: [50, 65] }
 };
 
 const cropZones = ["lettuce", "tomato", "carrot", "herb"];
@@ -12,6 +12,8 @@ const grid = document.querySelector("#cropGrid");
 let selectedCrop = "lettuce";
 let sunlight = 75;
 let growLightsActive = true;
+let waterSupply = 100;
+let waterDose = 10;
 
 function createPlant(crop) {
   const plant = document.createElement("div");
@@ -40,13 +42,14 @@ function updatePlotCrop(plot, crop) {
   const profile = cropProfiles[crop];
   const plant = createPlant(crop);
   const requirements = plot.querySelector(".growth-requirements");
-  requirements.innerHTML = `${profile.growth}<br>Water ${profile.water}<br>Light ${profile.light}%`;
+  requirements.innerHTML = `${profile.growth}<br>Water ${profile.water}<br>Light ${profile.light}%<br>Moisture ${Math.round(plot.dataset.moisture || 60)}%`;
 
   const number = plot.querySelector(".plot-number");
   plot.prepend(plant);
   plot.setAttribute("role", "img");
   plot.setAttribute("aria-label", `Plot ${number.textContent}: ${profile.name}. Growth ${profile.growth}, water ${profile.water}, soil ${profile.soil}, light ${profile.light}%`);
   updateLightStatus();
+  updateWaterStatus();
 }
 
 cropZones.forEach((zoneCrop) => {
@@ -68,6 +71,7 @@ cropZones.forEach((zoneCrop) => {
   const plot = document.createElement("div");
   plot.className = `plot ${crop}`;
   plot.dataset.crop = crop;
+  plot.dataset.moisture = "62";
   plot.setAttribute("role", "img");
   const profile = cropProfiles[crop];
   const plant = createPlant(crop);
@@ -78,7 +82,7 @@ cropZones.forEach((zoneCrop) => {
 
   const requirements = document.createElement("span");
   requirements.className = "growth-requirements";
-  requirements.innerHTML = `${profile.growth}<br>Water ${profile.water}<br>Light ${profile.light}%`;
+  requirements.innerHTML = `${profile.growth}<br>Water ${profile.water}<br>Light ${profile.light}%<br>Moisture 62%`;
 
   plot.append(plant, requirements, number);
   plot.tabIndex = 0;
@@ -137,6 +141,84 @@ function updateLightStatus() {
   } else {
     lightValue.textContent = "Optimal";
   }
+}
+
+function updateWaterStatus() {
+  let dry = 0;
+  let optimal = 0;
+  let saturated = 0;
+  let total = 0;
+
+  document.querySelectorAll(".plot").forEach((plot) => {
+    const crop = cropProfiles[plot.dataset.crop];
+    const moisture = Number(plot.dataset.moisture || 62);
+    plot.classList.remove("moisture-dry", "moisture-optimal", "moisture-saturated");
+    total += moisture;
+
+    if (moisture < crop.moisture[0] - 5) {
+      dry += 1;
+      plot.classList.add("moisture-dry");
+    } else if (moisture > crop.moisture[1] + 5) {
+      saturated += 1;
+      plot.classList.add("moisture-saturated");
+    } else {
+      optimal += 1;
+      plot.classList.add("moisture-optimal");
+    }
+
+    const requirements = plot.querySelector(".growth-requirements");
+    const base = `${crop.growth}<br>Water ${crop.water}<br>Light ${crop.light}%`;
+    requirements.innerHTML = `${base}<br>Moisture ${Math.round(moisture)}%`;
+
+    plot.setAttribute(
+      "aria-label",
+      `Plot ${plot.querySelector(".plot-number").textContent}: ${crop.name}. Growth ${crop.growth}, water ${crop.water}, soil ${crop.soil}, light ${crop.light}%, moisture ${Math.round(moisture)}%`
+    );
+  });
+
+  const average = Math.round(total / document.querySelectorAll(".plot").length);
+  const humidityStatus = [...document.querySelectorAll(".status-item")].find((item) =>
+    item.textContent.includes("Humidity")
+  );
+  if (humidityStatus) humidityStatus.querySelector("strong").textContent = `${average}%`;
+  document.querySelector("#waterSupply").textContent = `${waterSupply}u`;
+
+  return { dry, optimal, saturated, average };
+}
+
+function waterPlot(plot) {
+  if (waterSupply < waterDose) {
+    interactionHint.textContent = "Water supply too low";
+    return false;
+  }
+
+  const profile = cropProfiles[plot.dataset.crop];
+  const moisture = Number(plot.dataset.moisture || 62);
+  const projected = moisture + waterDose;
+
+  if (moisture > profile.moisture[1] + 5) {
+    interactionHint.textContent = "Overwatering prevented - plot is saturated";
+    plot.classList.remove("interacted");
+    void plot.offsetWidth;
+    plot.classList.add("moisture-saturated");
+    return false;
+  }
+
+  if (moisture >= profile.moisture[0] && moisture <= profile.moisture[1]) {
+    interactionHint.textContent = "Watering skipped - moisture is already optimal";
+    return false;
+  }
+
+  if (projected > profile.moisture[1] + 5) {
+    interactionHint.textContent = `Overwatering prevented - reduce dose below ${Math.ceil(profile.moisture[1] + 5 - moisture)}u`;
+    return false;
+  }
+
+  plot.dataset.moisture = String(projected);
+  waterSupply -= waterDose;
+  updateWaterStatus();
+  interactionHint.textContent = `Watered Plot ${plot.querySelector(".plot-number").textContent}: ${projected}% moisture`;
+  return true;
 }
 
 const greenhouse = document.querySelector(".greenhouse");
@@ -216,7 +298,9 @@ function interactWithPlot(plot) {
   const crop = plot.dataset.crop;
   const plotNumber = plot.querySelector(".plot-number").textContent;
   const profile = cropProfiles[crop];
-  interactionHint.textContent = `Plot ${plotNumber}: ${profile.name} planted - ${profile.growth}, ${profile.water} water`;
+  const planted = `Plot ${plotNumber}: ${profile.name} planted - ${profile.growth}, ${profile.water} water`;
+  interactionHint.textContent = planted;
+  waterPlot(plot);
 }
 
 document.addEventListener("keydown", (event) => {
@@ -313,7 +397,31 @@ lightRange.addEventListener("input", (event) => setSunlight(Number(event.target.
 lightDecrease.addEventListener("click", () => setSunlight(sunlight - 5));
 lightIncrease.addEventListener("click", () => setSunlight(sunlight + 5));
 
+const waterRange = document.querySelector("#waterRange");
+const waterValue = document.querySelector("#waterValue");
+const waterDecrease = document.querySelector("#waterDecrease");
+const waterIncrease = document.querySelector("#waterIncrease");
+
+function setWaterDose(value) {
+  waterDose = Math.max(5, Math.min(20, value));
+  waterRange.value = String(waterDose);
+  waterValue.textContent = `${waterDose}u`;
+  interactionHint.textContent = `Water dose set to ${waterDose} units`;
+}
+
+waterRange.addEventListener("input", (event) => setWaterDose(Number(event.target.value)));
+waterDecrease.addEventListener("click", () => setWaterDose(waterDose - 5));
+waterIncrease.addEventListener("click", () => setWaterDose(waterDose + 5));
+
+window.setInterval(() => {
+  document.querySelectorAll(".plot").forEach((plot) => {
+    plot.dataset.moisture = String(Math.max(20, Number(plot.dataset.moisture || 62) - 1));
+  });
+  updateWaterStatus();
+}, 12000);
+
 window.addEventListener("resize", setPlayerPosition);
 setPlayerPosition();
 updateLightStatus();
+updateWaterStatus();
 window.requestAnimationFrame(movePlayer);
