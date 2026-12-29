@@ -935,6 +935,12 @@ function startLevel(level) {
   challengeFinished = false;
   timerRunning = false;
 
+  document.querySelectorAll(".console-control").forEach((button) => {
+    button.classList.add("active");
+    button.setAttribute("aria-pressed", "true");
+    button.querySelector("strong").textContent = "ON";
+  });
+
   const greenhouse = document.querySelector(".greenhouse");
   greenhouse.classList.toggle("level-2", level === 2);
   document.querySelector("#greenhouseTitle").textContent =
@@ -979,6 +985,9 @@ function startLevel(level) {
   document.querySelector("#lightValue").textContent = `${sunlight}%`;
   document.querySelector("#temperatureRange").value = String(greenhouseTemperature);
   document.querySelector("#temperatureValue").textContent = `${greenhouseTemperature}°C`;
+  document.querySelector("#waterRange").value = String(waterDose);
+  document.querySelector("#waterValue").textContent = `${waterDose}u`;
+  document.querySelector("#waterSupply").textContent = `${waterSupply}u`;
   renderTutorialStep();
   updateLightStatus();
   updateWaterStatus();
