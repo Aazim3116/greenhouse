@@ -16,6 +16,7 @@ let waterSupply = 100;
 let waterDose = 10;
 let greenhouseTemperature = 22;
 let ventilationActive = true;
+let careScore = 0;
 
 function createPlant(crop) {
   const plant = document.createElement("div");
@@ -38,6 +39,7 @@ function updatePlotCrop(plot, crop) {
   plot.classList.add(crop);
   plot.dataset.crop = crop;
   plot.dataset.growth = "0";
+  plot.dataset.health = "100";
 
   const oldPlant = plot.querySelector(".plant");
   if (oldPlant) oldPlant.remove();
@@ -51,6 +53,12 @@ function updatePlotCrop(plot, crop) {
   plot.prepend(plant);
   plot.setAttribute("role", "img");
   plot.setAttribute("aria-label", `Plot ${number.textContent}: ${profile.name}. Growth ${profile.growth}, water ${profile.water}, soil ${profile.soil}, light ${profile.light}%`);
+  const healthFill = plot.querySelector(".health-bar-fill");
+  if (healthFill) {
+    healthFill.style.width = "100%";
+    healthFill.style.background = "#79a85a";
+  }
+  plot.classList.remove("health-warning", "health-critical");
   updateLightStatus();
   updateWaterStatus();
   updateTemperatureStatus();
@@ -78,6 +86,7 @@ cropZones.forEach((zoneCrop) => {
   plot.dataset.crop = crop;
   plot.dataset.moisture = "62";
   plot.dataset.growth = String([20, 42, 68, 88][index % 4]);
+  plot.dataset.health = "100";
   plot.setAttribute("role", "img");
   const profile = cropProfiles[crop];
   const plant = createPlant(crop);
@@ -94,7 +103,11 @@ cropZones.forEach((zoneCrop) => {
   growthBadge.className = "growth-badge";
   growthBadge.textContent = "Growing";
 
-  plot.append(plant, requirements, growthBadge, number);
+  const healthBar = document.createElement("span");
+  healthBar.className = "health-bar";
+  healthBar.innerHTML = `<span class="health-bar-fill"></span>`;
+
+  plot.append(plant, requirements, growthBadge, healthBar, number);
   plot.tabIndex = 0;
   plot.setAttribute("aria-label", `Plot ${index + 1}: ${profile.name}. Growth ${profile.growth}, water ${profile.water}, soil ${profile.soil}, light ${profile.light}%`);
   plot.addEventListener("click", () => interactWithPlot(plot));
@@ -125,6 +138,64 @@ function cropConditionsAreSuitable(plot) {
     greenhouseTemperature <= profile.temperature[1];
 
   return lightSuitable && moistureSuitable && temperatureSuitable;
+}
+
+function updateCropHealth() {
+  let healthy = 0;
+  let totalHealth = 0;
+
+  document.querySelectorAll(".plot").forEach((plot) => {
+    const suitable = cropConditionsAreSuitable(plot);
+    let health = Number(plot.dataset.health || 100);
+
+    if (suitable) {
+      health = Math.min(100, health + 1);
+    } else {
+      health = Math.max(0, health - 4);
+    }
+
+    plot.dataset.health = String(Math.round(health));
+    totalHealth += health;
+    if (health >= 80) healthy += 1;
+
+    plot.classList.remove("health-warning", "health-critical");
+    if (health < 40) {
+      plot.classList.add("health-critical");
+    } else if (health < 75) {
+      plot.classList.add("health-warning");
+    }
+
+    let healthBar = plot.querySelector(".health-bar");
+    if (!healthBar) {
+      healthBar = document.createElement("span");
+      healthBar.className = "health-bar";
+      healthBar.innerHTML = `<span class="health-bar-fill"></span>`;
+      plot.appendChild(healthBar);
+    }
+
+    const fill = healthBar.querySelector(".health-bar-fill");
+    fill.style.width = `${health}%`;
+    fill.style.background =
+      health < 40 ? "#bd604d" : health < 75 ? "#d4a64b" : "#79a85a";
+
+    const profile = cropProfiles[plot.dataset.crop];
+    const number = plot.querySelector(".plot-number").textContent;
+    const growth = Math.round(Number(plot.dataset.growth || 0));
+    plot.setAttribute(
+      "aria-label",
+      `Plot ${number}: ${profile.name}. Health ${Math.round(health)}%, growth ${growth}%. ${suitable ? "Conditions suitable" : "Conditions unsuitable"}`
+    );
+  });
+
+  const averageHealth = Math.round(totalHealth / document.querySelectorAll(".plot").length);
+  document.querySelector("#averageHealth").textContent = `${averageHealth}%`;
+
+  if (healthy === document.querySelectorAll(".plot").length) {
+    careScore += 2;
+  } else if (healthy > 0) {
+    careScore += 1;
+  }
+  document.querySelector("#careScore").textContent = String(careScore);
 }
 
 function updateGrowthStatus() {
@@ -282,6 +353,7 @@ function waterPlot(plot) {
   waterSupply -= waterDose;
   updateWaterStatus();
   updateGrowthStatus();
+  updateCropHealth();
   interactionHint.textContent = `Watered Plot ${plot.querySelector(".plot-number").textContent}: ${projected}% moisture`;
   return true;
 }
@@ -478,11 +550,13 @@ controlButtons.forEach((button) => {
       growLightsActive = isActive;
       updateLightStatus();
       updateGrowthStatus();
+      updateCropHealth();
     }
     if (statusName === "Temperature") {
       ventilationActive = isActive;
       updateTemperatureStatus();
       updateGrowthStatus();
+      updateCropHealth();
     }
     const statusItem = [...document.querySelectorAll(".status-item")].find((item) =>
       item.textContent.includes(statusName)
@@ -518,6 +592,7 @@ function setSunlight(value) {
   lightValue.textContent = `${sunlight}%`;
   updateLightStatus();
   updateGrowthStatus();
+  updateCropHealth();
   interactionHint.textContent = `Sunlight adjusted to ${sunlight}%`;
 }
 
@@ -561,6 +636,7 @@ function setGreenhouseTemperature(value) {
 
   updateTemperatureStatus();
   updateGrowthStatus();
+  updateCropHealth();
   interactionHint.textContent =
     temperatureLimited
       ? "Temperature limited to 28°C - ventilation is active"
@@ -576,9 +652,11 @@ window.setInterval(() => {
     plot.dataset.moisture = String(Math.max(20, Number(plot.dataset.moisture || 62) - 1));
   });
   updateWaterStatus();
+  updateCropHealth();
 }, 12000);
 
 window.setInterval(updateGrowthStatus, 1000);
+window.setInterval(updateCropHealth, 5000);
 
 window.addEventListener("resize", setPlayerPosition);
 setPlayerPosition();
@@ -586,4 +664,5 @@ updateLightStatus();
 updateWaterStatus();
 updateTemperatureStatus();
 updateGrowthStatus();
+updateCropHealth();
 window.requestAnimationFrame(movePlayer);

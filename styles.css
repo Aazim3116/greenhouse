@@ -1055,6 +1055,50 @@ body {
   box-shadow: 0 0 10px rgba(211, 217, 128, 0.44);
 }
 
+.health-bar {
+  position: absolute;
+  z-index: 7;
+  left: 7px;
+  right: 7px;
+  bottom: 28px;
+  height: 7px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 6px;
+  background: rgba(82, 71, 58, 0.48);
+  opacity: 0;
+  transition: opacity 150ms ease;
+  pointer-events: none;
+}
+
+.health-bar-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  background: #79a85a;
+  transition: width 300ms ease, background 300ms ease;
+}
+
+.plot:hover .health-bar,
+.plot:focus .health-bar,
+.plot.nearby .health-bar,
+.plot.health-warning .health-bar,
+.plot.health-critical .health-bar {
+  opacity: 1;
+}
+
+.plot.health-warning .health-bar-fill {
+  background: #d4a64b;
+}
+
+.plot.health-critical .health-bar-fill {
+  background: #bd604d;
+}
+
+.plot.health-critical .plant {
+  filter: grayscale(0.55) sepia(0.25) brightness(0.78) drop-shadow(0 5px 3px rgba(35, 43, 28, 0.22));
+}
+
 .growth-seed .plant {
   filter: grayscale(0.15) brightness(0.78) drop-shadow(0 4px 2px rgba(35, 43, 28, 0.18));
 }
@@ -1183,6 +1227,27 @@ body {
   margin-top: 3px;
   font-family: Georgia, serif;
   font-size: 16px;
+}
+
+.health-summary {
+  min-width: 180px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 10px;
+  padding: 7px 12px;
+  border: 1px solid #dbe4d8;
+  border-radius: 10px;
+  background: #f4f7ef;
+  color: #78867b;
+  font-size: 9px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.health-summary strong {
+  color: #4c7556;
+  font-size: 10px;
+  text-align: right;
 }
 
 .legend-items {
