@@ -431,7 +431,11 @@ controlButtons.forEach((button) => {
         if (statusName === "Temperature") updateTemperatureStatus();
         if (statusName === "Humidity") statusValue.textContent = "68%";
       } else {
-        statusValue.textContent = statusName === "Light" ? "Off" : "Manual";
+        if (statusName === "Temperature") {
+          updateTemperatureStatus();
+        } else {
+          statusValue.textContent = statusName === "Light" ? "Off" : "Manual";
+        }
       }
     }
 
@@ -482,16 +486,18 @@ function setGreenhouseTemperature(value) {
   temperatureRange.value = String(greenhouseTemperature);
   temperatureValue.textContent = `${greenhouseTemperature}°C`;
 
+  let temperatureLimited = false;
   if (ventilationActive && greenhouseTemperature > 28) {
     greenhouseTemperature = 28;
     temperatureRange.value = "28";
     temperatureValue.textContent = "28°C";
+    temperatureLimited = true;
   }
 
   updateTemperatureStatus();
   interactionHint.textContent =
-    greenhouseTemperature > 28
-      ? "Temperature too high - ventilation is limiting heat"
+    temperatureLimited
+      ? "Temperature limited to 28°C - ventilation is active"
       : `Greenhouse temperature set to ${greenhouseTemperature}°C`;
 }
 
