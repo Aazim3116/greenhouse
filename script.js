@@ -188,7 +188,7 @@ function showChallengeResult(success, reason = "") {
   challengeFinished = true;
   timerRunning = false;
   gameState = success ? "won" : "lost";
-  clearActiveHazard();
+  clearActiveHazard(false);
   saveLevelProgress(success);
 
   const result = document.querySelector("#levelResult");
@@ -225,7 +225,7 @@ function showChallengeResult(success, reason = "") {
   result.classList.remove("hidden");
   interactionHint.textContent = success
     ? "Challenge complete - replay or adjust the greenhouse"
-    : "Challenge failed - replay Level 1";
+    : `Challenge failed - replay ${LEVEL_CONFIG[activeLevel].name}`;
 }
 
 function createPlant(crop) {
@@ -592,7 +592,10 @@ function waterPlot(plot) {
 
   plot.dataset.moisture = String(projected);
   waterSupply -= waterDose;
-  if (activeLevel === 2 && activeHazard?.type === "water") {
+  if (activeLevel === 2 && activeHazard?.type === "water" &&
+      activeHazard.name.includes("Dry spell") &&
+      projected >= profile.moisture[0] &&
+      projected <= profile.moisture[1]) {
     activeHazardAdjusted = true;
   }
   updateWaterStatus();
@@ -784,7 +787,8 @@ function updateInteractionHint() {
 }
 
 function interactWithPlot(plot) {
-  if (!levelIntro.classList.contains("hidden") ||
+  if (gameState !== "playing" ||
+      !levelIntro.classList.contains("hidden") ||
       !document.querySelector("#levelResult").classList.contains("hidden") ||
       !timerRunning ||
       challengeFinished) {
@@ -871,6 +875,10 @@ movementButtons.forEach((button) => {
 
 controlButtons.forEach((button) => {
   button.addEventListener("click", () => {
+    if (gameState !== "playing") {
+      interactionHint.textContent = "Controls are locked while paused";
+      return;
+    }
     const isActive = button.classList.toggle("active");
     button.setAttribute("aria-pressed", String(isActive));
     button.querySelector("strong").textContent = isActive ? "ON" : "OFF";
@@ -917,9 +925,14 @@ const lightDecrease = document.querySelector("#lightDecrease");
 const lightIncrease = document.querySelector("#lightIncrease");
 
 function setSunlight(value) {
+  if (gameState !== "playing") return;
   sunlight = Math.max(0, Math.min(100, value));
   if (activeLevel === 2 && activeHazard?.type === "light") {
-    activeHazardAdjusted = true;
+    const suitablePlots = [...document.querySelectorAll(".plot")].filter((plot) => {
+      const profile = cropProfiles[plot.dataset.crop];
+      return sunlight >= profile.light - 10 && sunlight <= profile.light + 10;
+    }).length;
+    activeHazardAdjusted = suitablePlots >= 12;
   }
   lightRange.value = String(sunlight);
   lightValue.textContent = `${sunlight}%`;
@@ -939,8 +952,10 @@ const waterDecrease = document.querySelector("#waterDecrease");
 const waterIncrease = document.querySelector("#waterIncrease");
 
 function setWaterDose(value) {
+  if (gameState !== "playing") return;
   waterDose = Math.max(5, Math.min(20, value));
-  if (activeLevel === 2 && activeHazard?.type === "water") {
+  if (activeLevel === 2 && activeHazard?.type === "water" &&
+      activeHazard.name.includes("Rain burst") && waterDose <= 5) {
     activeHazardAdjusted = true;
   }
   waterRange.value = String(waterDose);
@@ -958,9 +973,15 @@ const temperatureDecrease = document.querySelector("#temperatureDecrease");
 const temperatureIncrease = document.querySelector("#temperatureIncrease");
 
 function setGreenhouseTemperature(value) {
+  if (gameState !== "playing") return;
   greenhouseTemperature = Math.max(10, Math.min(35, value));
   if (activeLevel === 2 && activeHazard?.type === "temperature") {
-    activeHazardAdjusted = true;
+    const suitablePlots = [...document.querySelectorAll(".plot")].filter((plot) => {
+      const profile = cropProfiles[plot.dataset.crop];
+      return greenhouseTemperature >= profile.temperature[0] &&
+        greenhouseTemperature <= profile.temperature[1];
+    }).length;
+    activeHazardAdjusted = suitablePlots >= 12;
   }
   temperatureRange.value = String(greenhouseTemperature);
   temperatureValue.textContent = `${greenhouseTemperature}°C`;
@@ -986,10 +1007,10 @@ temperatureRange.addEventListener("input", (event) => setGreenhouseTemperature(N
 temperatureDecrease.addEventListener("click", () => setGreenhouseTemperature(greenhouseTemperature - 1));
 temperatureIncrease.addEventListener("click", () => setGreenhouseTemperature(greenhouseTemperature + 1));
 
-function clearActiveHazard() {
+function clearActiveHazard(countResponse = true) {
   if (!activeHazard) return;
 
-  if (activeLevel === 2 && activeHazardAdjusted) {
+  if (countResponse && activeLevel === 2 && activeHazardAdjusted) {
     hazardResponses += 1;
     careScore += 2;
   }
