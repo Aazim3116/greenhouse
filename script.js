@@ -22,6 +22,11 @@ let remainingTime = 180;
 let timerRunning = false;
 let challengeFinished = false;
 let activeLevel = 1;
+let activeHazard = null;
+let hazardSeconds = 0;
+let hazardCountdown = 20;
+let hazardTypeIndex = 0;
+let hazardExtraMoistureDecay = 0;
 const HEALTHY_CROP_THRESHOLD = 80;
 const LEVEL_CONFIG = {
   1: {
@@ -151,6 +156,7 @@ function showChallengeResult(success, reason = "") {
   if (challengeFinished) return;
   challengeFinished = true;
   timerRunning = false;
+  clearActiveHazard();
 
   const result = document.querySelector("#levelResult");
   const resultCard = result.querySelector(".result-card");
@@ -833,9 +839,148 @@ temperatureRange.addEventListener("input", (event) => setGreenhouseTemperature(N
 temperatureDecrease.addEventListener("click", () => setGreenhouseTemperature(greenhouseTemperature - 1));
 temperatureIncrease.addEventListener("click", () => setGreenhouseTemperature(greenhouseTemperature + 1));
 
+function clearActiveHazard() {
+  if (!activeHazard) return;
+
+  if (activeHazard.type === "temperature") {
+    greenhouseTemperature = activeHazard.previousValue;
+  } else if (activeHazard.type === "light") {
+    sunlight = activeHazard.previousValue;
+  }
+  if (activeHazard.type === "water") {
+    hazardExtraMoistureDecay = 0;
+  }
+
+  activeHazard = null;
+  hazardSeconds = 0;
+  hazardCountdown = activeLevel === 2 ? 25 : 35;
+
+  const alert = document.querySelector("#hazardAlert");
+  alert.classList.add("hidden");
+  alert.classList.remove("hazard-temperature", "hazard-light", "hazard-water");
+
+  updateLightStatus();
+  updateTemperatureStatus();
+  updateWaterStatus();
+  updateGrowthStatus();
+  updateCropHealth();
+}
+
+function triggerEnvironmentHazard() {
+  if (!timerRunning || challengeFinished) return;
+
+  const types = ["temperature", "light", "water"];
+  const type = types[hazardTypeIndex % types.length];
+  hazardTypeIndex += 1;
+  const levelIntensity = activeLevel === 2 ? 1 : 0;
+  const duration = activeLevel === 2 ? 18 : 24;
+  let name = "";
+
+  if (type === "temperature") {
+    const heatWave = (hazardTypeIndex + levelIntensity) % 2 === 0;
+    const previousValue = greenhouseTemperature;
+    const change = levelIntensity ? 7 : 5;
+    greenhouseTemperature = Math.max(
+      10,
+      Math.min(35, heatWave ? previousValue + change : previousValue - change)
+    );
+    name = heatWave ? "Heatwave - temperature spike" : "Cold snap - temperature drop";
+  }
+
+  if (type === "light") {
+    const shadeFront = (hazardTypeIndex + levelIntensity) % 2 === 0;
+    const previousValue = sunlight;
+    sunlight = shadeFront
+      ? Math.max(15, previousValue - (levelIntensity ? 40 : 30))
+      : Math.min(100, previousValue + (levelIntensity ? 30 : 20));
+    name = shadeFront ? "Cloud front - light loss" : "Solar flare - excess light";
+  }
+
+  if (type === "water") {
+    const drySpell = (hazardTypeIndex + levelIntensity) % 2 === 0;
+    if (drySpell) {
+      hazardExtraMoistureDecay = levelIntensity ? 4 : 3;
+      document.querySelectorAll(".plot").forEach((plot) => {
+        plot.dataset.moisture = String(Math.max(
+          20,
+          Number(plot.dataset.moisture || 62) - (levelIntensity ? 8 : 5)
+        ));
+      });
+      waterSupply = Math.max(0, waterSupply - (levelIntensity ? 12 : 8));
+      name = "Dry spell - rapid moisture loss";
+    } else {
+      document.querySelectorAll(".plot").forEach((plot) => {
+        plot.dataset.moisture = String(Math.min(
+          95,
+          Number(plot.dataset.moisture || 62) + (levelIntensity ? 10 : 7)
+        ));
+      });
+      waterSupply = Math.min(100, waterSupply + (levelIntensity ? 8 : 12));
+      name = "Rain burst - excess moisture";
+    }
+  }
+
+  activeHazard = {
+    type,
+    name,
+    previousValue: type === "temperature"
+      ? (greenhouseTemperature + (name.includes("Heatwave") ? -1 : 1))
+      : type === "light"
+        ? (sunlight + (name.includes("Cloud") ? 1 : -1))
+        : null
+  };
+
+  if (type === "temperature") {
+    activeHazard.previousValue = greenhouseTemperature -
+      ((name.includes("Heatwave") ? 1 : -1) * (levelIntensity ? 7 : 5));
+  }
+  if (type === "light") {
+    activeHazard.previousValue = sunlight -
+      (name.includes("Cloud")
+        ? -(levelIntensity ? 40 : 30)
+        : (levelIntensity ? 30 : 20));
+  }
+
+  activeHazard.previousValue = Math.max(type === "temperature" ? 10 : 0,
+    Math.min(type === "temperature" ? 35 : 100, activeHazard.previousValue));
+  hazardSeconds = duration;
+
+  const alert = document.querySelector("#hazardAlert");
+  alert.classList.remove("hidden");
+  alert.classList.remove("hazard-temperature", "hazard-light", "hazard-water");
+  alert.classList.add(`hazard-${type}`);
+  document.querySelector("#hazardName").textContent = name;
+  document.querySelector("#hazardTimer").textContent =
+    `00:${String(hazardSeconds).padStart(2, "0")}`;
+
+  updateLightStatus();
+  updateTemperatureStatus();
+  updateWaterStatus();
+  updateGrowthStatus();
+  updateCropHealth();
+  interactionHint.textContent = `Environment hazard: ${name}`;
+}
+
+function updateHazardStatus() {
+  if (!timerRunning || challengeFinished) return;
+
+  if (activeHazard) {
+    hazardSeconds = Math.max(0, hazardSeconds - 1);
+    document.querySelector("#hazardTimer").textContent =
+      `00:${String(hazardSeconds).padStart(2, "0")}`;
+    if (hazardSeconds === 0) {
+      clearActiveHazard();
+      interactionHint.textContent = "Hazard cleared - greenhouse conditions stabilizing";
+    }
+  } else {
+    hazardCountdown = Math.max(0, hazardCountdown - 1);
+    if (hazardCountdown === 0) triggerEnvironmentHazard();
+  }
+}
+
 window.setInterval(() => {
   document.querySelectorAll(".plot").forEach((plot) => {
-    const decay = LEVEL_CONFIG[activeLevel].moistureDecay;
+    const decay = LEVEL_CONFIG[activeLevel].moistureDecay + hazardExtraMoistureDecay;
     plot.dataset.moisture = String(Math.max(20, Number(plot.dataset.moisture || 62) - decay));
   });
   updateWaterStatus();
@@ -845,6 +990,7 @@ window.setInterval(() => {
 window.setInterval(updateGrowthStatus, 1000);
 window.setInterval(updateCropHealth, 5000);
 window.setInterval(updateTimer, 1000);
+window.setInterval(updateHazardStatus, 1000);
 
 window.addEventListener("resize", setPlayerPosition);
 
@@ -934,6 +1080,12 @@ function startLevel(level) {
   gameScore = 0;
   challengeFinished = false;
   timerRunning = false;
+  activeHazard = null;
+  hazardExtraMoistureDecay = 0;
+  hazardTypeIndex = 0;
+  hazardSeconds = 0;
+  hazardCountdown = level === 2 ? 15 : 20;
+  document.querySelector("#hazardAlert").classList.add("hidden");
 
   document.querySelectorAll(".console-control").forEach((button) => {
     button.classList.add("active");
