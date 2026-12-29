@@ -1,8 +1,8 @@
 const cropProfiles = {
-  lettuce: { name: "Lettuce", growth: "45 sec", water: "1 unit", soil: "Loamy", light: 70, moisture: [55, 75], temperature: [16, 22] },
-  tomato: { name: "Tomato", growth: "90 sec", water: "2 units", soil: "Rich", light: 85, moisture: [60, 80], temperature: [20, 28] },
-  carrot: { name: "Carrot", growth: "70 sec", water: "1 unit", soil: "Sandy", light: 65, moisture: [50, 70], temperature: [12, 20] },
-  herb: { name: "Herbs", growth: "55 sec", water: "1 unit", soil: "Light", light: 60, moisture: [50, 65], temperature: [18, 24] }
+  lettuce: { name: "Lettuce", growth: "45 sec", growthSeconds: 45, water: "1 unit", soil: "Loamy", light: 70, moisture: [55, 75], temperature: [16, 22] },
+  tomato: { name: "Tomato", growth: "90 sec", growthSeconds: 90, water: "2 units", soil: "Rich", light: 85, moisture: [60, 80], temperature: [20, 28] },
+  carrot: { name: "Carrot", growth: "70 sec", growthSeconds: 70, water: "1 unit", soil: "Sandy", light: 65, moisture: [50, 70], temperature: [12, 20] },
+  herb: { name: "Herbs", growth: "55 sec", growthSeconds: 55, water: "1 unit", soil: "Light", light: 60, moisture: [50, 65], temperature: [18, 24] }
 };
 
 const cropZones = ["lettuce", "tomato", "carrot", "herb"];
@@ -37,6 +37,7 @@ function updatePlotCrop(plot, crop) {
   ["lettuce", "tomato", "carrot", "herb"].forEach((type) => plot.classList.remove(type));
   plot.classList.add(crop);
   plot.dataset.crop = crop;
+  plot.dataset.growth = "0";
 
   const oldPlant = plot.querySelector(".plant");
   if (oldPlant) oldPlant.remove();
@@ -53,6 +54,7 @@ function updatePlotCrop(plot, crop) {
   updateLightStatus();
   updateWaterStatus();
   updateTemperatureStatus();
+  updateGrowthStatus();
 }
 
 cropZones.forEach((zoneCrop) => {
@@ -75,6 +77,7 @@ cropZones.forEach((zoneCrop) => {
   plot.className = `plot ${crop}`;
   plot.dataset.crop = crop;
   plot.dataset.moisture = "62";
+  plot.dataset.growth = String([20, 42, 68, 88][index % 4]);
   plot.setAttribute("role", "img");
   const profile = cropProfiles[crop];
   const plant = createPlant(crop);
@@ -87,7 +90,11 @@ cropZones.forEach((zoneCrop) => {
   requirements.className = "growth-requirements";
   requirements.innerHTML = `${profile.growth}<br>Water ${profile.water}<br>Light ${profile.light}%<br>Moisture 62%<br>Temp ${profile.temperature[0]}-${profile.temperature[1]}C`;
 
-  plot.append(plant, requirements, number);
+  const growthBadge = document.createElement("span");
+  growthBadge.className = "growth-badge";
+  growthBadge.textContent = "Growing";
+
+  plot.append(plant, requirements, growthBadge, number);
   plot.tabIndex = 0;
   plot.setAttribute("aria-label", `Plot ${index + 1}: ${profile.name}. Growth ${profile.growth}, water ${profile.water}, soil ${profile.soil}, light ${profile.light}%`);
   plot.addEventListener("click", () => interactWithPlot(plot));
@@ -102,6 +109,60 @@ cropZones.forEach((zoneCrop) => {
 
   grid.appendChild(area);
 });
+
+function cropConditionsAreSuitable(plot) {
+  const profile = cropProfiles[plot.dataset.crop];
+  const moisture = Number(plot.dataset.moisture || 62);
+
+  const lightSuitable = growLightsActive &&
+    sunlight >= profile.light - 10 &&
+    sunlight <= profile.light + 10;
+  const moistureSuitable =
+    moisture >= profile.moisture[0] &&
+    moisture <= profile.moisture[1];
+  const temperatureSuitable =
+    greenhouseTemperature >= profile.temperature[0] &&
+    greenhouseTemperature <= profile.temperature[1];
+
+  return lightSuitable && moistureSuitable && temperatureSuitable;
+}
+
+function updateGrowthStatus() {
+  document.querySelectorAll(".plot").forEach((plot) => {
+    if (cropConditionsAreSuitable(plot)) {
+      const profile = cropProfiles[plot.dataset.crop];
+      const current = Number(plot.dataset.growth || 0);
+      plot.dataset.growth = String(Math.min(100, current + (100 / profile.growthSeconds)));
+    }
+
+    const growth = Number(plot.dataset.growth || 0);
+    const stage = growth < 25 ? "seed" : growth < 50 ? "sprout" : growth < 85 ? "growing" : "mature";
+
+    plot.classList.remove("growth-seed", "growth-sprout", "growth-growing", "growth-mature", "growth-paused");
+    plot.classList.add(`growth-${stage}`);
+    if (!cropConditionsAreSuitable(plot) && growth < 100) {
+      plot.classList.add("growth-paused");
+    }
+
+    const plant = plot.querySelector(".plant");
+    if (plant) {
+      const scale = stage === "seed" ? 0.42 : stage === "sprout" ? 0.62 : stage === "growing" ? 0.82 : 1;
+      plant.style.transform = `scale(${scale}) translateY(${stage === "seed" ? "14px" : "3px"})`;
+    }
+
+    const growthBadge = plot.querySelector(".growth-badge");
+    if (growthBadge) {
+      growthBadge.textContent = `${stage === "mature" ? "Ready" : stage[0].toUpperCase() + stage.slice(1)} ${Math.round(growth)}%`;
+    }
+
+    const profile = cropProfiles[plot.dataset.crop];
+    const number = plot.querySelector(".plot-number").textContent;
+    plot.setAttribute(
+      "aria-label",
+      `Plot ${number}: ${profile.name}. Growth ${stage}, ${Math.round(growth)}%. Light ${profile.light}%, water ${profile.water}, temperature ${profile.temperature[0]}-${profile.temperature[1]}C`
+    );
+  });
+}
 
 function updateLightStatus() {
   let sufficient = 0;
@@ -220,6 +281,7 @@ function waterPlot(plot) {
   plot.dataset.moisture = String(projected);
   waterSupply -= waterDose;
   updateWaterStatus();
+  updateGrowthStatus();
   interactionHint.textContent = `Watered Plot ${plot.querySelector(".plot-number").textContent}: ${projected}% moisture`;
   return true;
 }
@@ -415,10 +477,12 @@ controlButtons.forEach((button) => {
     if (statusName === "Light") {
       growLightsActive = isActive;
       updateLightStatus();
+      updateGrowthStatus();
     }
     if (statusName === "Temperature") {
       ventilationActive = isActive;
       updateTemperatureStatus();
+      updateGrowthStatus();
     }
     const statusItem = [...document.querySelectorAll(".status-item")].find((item) =>
       item.textContent.includes(statusName)
@@ -453,6 +517,7 @@ function setSunlight(value) {
   lightRange.value = String(sunlight);
   lightValue.textContent = `${sunlight}%`;
   updateLightStatus();
+  updateGrowthStatus();
   interactionHint.textContent = `Sunlight adjusted to ${sunlight}%`;
 }
 
@@ -495,6 +560,7 @@ function setGreenhouseTemperature(value) {
   }
 
   updateTemperatureStatus();
+  updateGrowthStatus();
   interactionHint.textContent =
     temperatureLimited
       ? "Temperature limited to 28°C - ventilation is active"
@@ -512,9 +578,12 @@ window.setInterval(() => {
   updateWaterStatus();
 }, 12000);
 
+window.setInterval(updateGrowthStatus, 1000);
+
 window.addEventListener("resize", setPlayerPosition);
 setPlayerPosition();
 updateLightStatus();
 updateWaterStatus();
 updateTemperatureStatus();
+updateGrowthStatus();
 window.requestAnimationFrame(movePlayer);

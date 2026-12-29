@@ -1027,6 +1027,68 @@ body {
   opacity: 1;
 }
 
+.growth-badge {
+  position: absolute;
+  z-index: 6;
+  left: 5px;
+  top: 5px;
+  max-width: calc(100% - 10px);
+  padding: 3px 5px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 10px;
+  background: rgba(43, 78, 60, 0.84);
+  color: #fff;
+  font-size: 7px;
+  font-weight: 900;
+  letter-spacing: 0.2px;
+  text-align: center;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.growth-paused .growth-badge {
+  background: rgba(154, 104, 67, 0.92);
+}
+
+.growth-mature .growth-badge {
+  background: rgba(72, 128, 75, 0.94);
+  box-shadow: 0 0 10px rgba(211, 217, 128, 0.44);
+}
+
+.growth-seed .plant {
+  filter: grayscale(0.15) brightness(0.78) drop-shadow(0 4px 2px rgba(35, 43, 28, 0.18));
+}
+
+.growth-sprout .plant {
+  filter: brightness(0.9) drop-shadow(0 4px 3px rgba(35, 43, 28, 0.2));
+}
+
+.growth-growing .plant,
+.growth-mature .plant {
+  filter: brightness(1.05) drop-shadow(0 5px 3px rgba(35, 43, 28, 0.22));
+}
+
+.growth-seed .tomato-fruit,
+.growth-sprout .tomato-fruit {
+  opacity: 0;
+}
+
+.growth-growing .tomato-fruit {
+  transform: scale(0.72);
+  background: #b89a45;
+  box-shadow: inset -3px -2px 0 #967c38;
+}
+
+.growth-growing .tomato-fruit.fruit-b,
+.growth-seed .tomato-fruit.fruit-b,
+.growth-sprout .tomato-fruit.fruit-b {
+  display: none;
+}
+
+.growth-mature .tomato-fruit {
+  transform: scale(1);
+}
+
 .growth-requirements {
   position: absolute;
   z-index: 6;
