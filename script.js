@@ -510,4 +510,5 @@ window.addEventListener("resize", setPlayerPosition);
 setPlayerPosition();
 updateLightStatus();
 updateWaterStatus();
+updateTemperatureStatus();
 window.requestAnimationFrame(movePlayer);
