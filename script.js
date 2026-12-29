@@ -22,6 +22,8 @@ let remainingTime = 180;
 let timerRunning = false;
 let challengeFinished = false;
 let activeLevel = 1;
+let gameState = "intro";
+let pausedBeforeState = "playing";
 let activeHazard = null;
 let hazardSeconds = 0;
 let hazardCountdown = 20;
@@ -174,6 +176,8 @@ function showChallengeResult(success, reason = "") {
   if (challengeFinished) return;
   challengeFinished = true;
   timerRunning = false;
+  gameState = success ? "won" : "lost";
+  saveLevelProgress(success);
   clearActiveHazard();
 
   const result = document.querySelector("#levelResult");
@@ -1163,6 +1167,7 @@ function finishTutorial() {
   levelIntro.classList.add("hidden");
   levelIntro.setAttribute("aria-hidden", "true");
   timerRunning = true;
+  gameState = "playing";
   interactionHint.textContent =
     `${LEVEL_CONFIG[activeLevel].name} started - select a crop and move to a planting bed`;
   nextTutorial.blur();
@@ -1197,6 +1202,7 @@ function startLevel(level) {
   activeHazardAdjusted = false;
   challengeFinished = false;
   timerRunning = false;
+  gameState = "intro";
   activeHazard = null;
   hazardExtraMoistureDecay = 0;
   hazardTypeIndex = 0;
@@ -1274,6 +1280,84 @@ document.querySelector("#retryLevel").addEventListener("click", () => {
     startLevel(2);
   } else {
     startLevel(activeLevel);
+  }
+});
+
+const pauseOverlay = document.querySelector("#pauseOverlay");
+const pauseButton = document.querySelector("#pauseButton");
+const resumeButton = document.querySelector("#resumeButton");
+const restartButton = document.querySelector("#restartButton");
+
+function readLevelProgress() {
+  try {
+    return JSON.parse(sessionStorage.getItem("greenhouseLevelProgress")) || {
+      unlockedLevel: 1,
+      completedLevels: [],
+      bestScores: {}
+    };
+  } catch {
+    return {
+      unlockedLevel: 1,
+      completedLevels: [],
+      bestScores: {}
+    };
+  }
+}
+
+function saveLevelProgress(success) {
+  if (!success) return;
+  const progress = readLevelProgress();
+  if (!progress.completedLevels.includes(activeLevel)) {
+    progress.completedLevels.push(activeLevel);
+  }
+  progress.unlockedLevel = Math.max(progress.unlockedLevel, activeLevel + 1);
+  progress.bestScores[String(activeLevel)] =
+    Math.max(progress.bestScores[String(activeLevel)] || 0, gameScore);
+  sessionStorage.setItem("greenhouseLevelProgress", JSON.stringify(progress));
+
+  document.querySelector("#missionTitle").textContent =
+    `${LEVEL_CONFIG[activeLevel].name} complete - Score ${gameScore}`;
+}
+
+function pauseGame() {
+  if (gameState !== "playing") return;
+  pausedBeforeState = gameState;
+  gameState = "paused";
+  timerRunning = false;
+  pauseOverlay.classList.remove("hidden");
+  pauseOverlay.setAttribute("aria-hidden", "false");
+  const progress = readLevelProgress();
+  document.querySelector("#pauseProgress").textContent =
+    `${LEVEL_CONFIG[activeLevel].name} in progress - Score ${gameScore} - ` +
+    `Level ${progress.unlockedLevel > activeLevel ? "2 unlocked" : "1 unlocked"}`;
+  pauseButton.textContent = "Resume";
+  pauseButton.setAttribute("aria-label", "Resume game");
+  keys.clear();
+}
+
+function resumeGame() {
+  if (gameState !== "paused") return;
+  gameState = pausedBeforeState;
+  timerRunning = true;
+  pauseOverlay.classList.add("hidden");
+  pauseOverlay.setAttribute("aria-hidden", "true");
+  pauseButton.textContent = "Pause";
+  pauseButton.setAttribute("aria-label", "Pause game");
+  interactionHint.textContent = `${LEVEL_CONFIG[activeLevel].name} resumed`;
+}
+
+pauseButton.addEventListener("click", () => {
+  if (gameState === "paused") resumeGame();
+  else pauseGame();
+});
+resumeButton.addEventListener("click", resumeGame);
+restartButton.addEventListener("click", () => startLevel(activeLevel));
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" || event.key.toLowerCase() === "p") {
+    event.preventDefault();
+    if (gameState === "paused") resumeGame();
+    else pauseGame();
   }
 });
 

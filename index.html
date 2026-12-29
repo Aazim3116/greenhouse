@@ -56,6 +56,7 @@
             <span>Time</span>
             <strong id="gameTimer">03:00</strong>
           </div>
+          <button type="button" id="pauseButton" class="pause-button" aria-label="Pause game">Pause</button>
         </div>
       </header>
 
@@ -267,6 +268,17 @@
               <div><span>Avg health</span><strong id="resultHealth">100%</strong></div>
             </div>
             <button type="button" id="retryLevel" class="primary">Replay Level 1</button>
+          </div>
+        </div>
+        <div class="pause-overlay hidden" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+          <div class="pause-card">
+            <span class="pause-kicker">Game paused</span>
+            <h2 id="pauseTitle">Greenhouse Management</h2>
+            <p id="pauseProgress">Level 1 in progress</p>
+            <div class="pause-actions">
+              <button type="button" id="resumeButton" class="primary">Resume</button>
+              <button type="button" id="restartButton">Restart Level</button>
+            </div>
           </div>
         </div>
       </section>
