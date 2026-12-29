@@ -1,18 +1,17 @@
-const crops = [
-  "lettuce", "tomato", "lettuce", "carrot", "herb",
-  "tomato", "lettuce", "tomato", "herb", "lettuce",
-  "carrot", "lettuce", "tomato", "lettuce", "tomato",
-  "herb", "carrot", "lettuce", "tomato", "carrot"
-];
+const cropProfiles = {
+  lettuce: { name: "Lettuce", growth: "45 sec", water: "1 unit", soil: "Loamy" },
+  tomato: { name: "Tomato", growth: "90 sec", water: "2 units", soil: "Rich" },
+  carrot: { name: "Carrot", growth: "70 sec", water: "1 unit", soil: "Sandy" },
+  herb: { name: "Herbs", growth: "55 sec", water: "1 unit", soil: "Light" }
+};
+
+const cropZones = ["lettuce", "tomato", "carrot", "herb"];
+const crops = cropZones.flatMap((crop) => Array(5).fill(crop));
 
 const grid = document.querySelector("#cropGrid");
+let selectedCrop = "lettuce";
 
-crops.forEach((crop, index) => {
-  const plot = document.createElement("div");
-  plot.className = `plot ${crop}`;
-  plot.setAttribute("role", "img");
-  plot.setAttribute("aria-label", `Plot ${index + 1}: ${crop}`);
-
+function createPlant(crop) {
   const plant = document.createElement("div");
   plant.className = "plant";
 
@@ -21,19 +20,66 @@ crops.forEach((crop, index) => {
       <span class="tomato-fruit fruit-a"></span>
       <span class="tomato-fruit fruit-b"></span>
     `;
-  }
-
-  if (crop === "lettuce" || crop === "carrot" || crop === "herb") {
+  } else {
     plant.innerHTML = `<span class="leaf"></span>`;
   }
+
+  return plant;
+}
+
+function updatePlotCrop(plot, crop) {
+  ["lettuce", "tomato", "carrot", "herb"].forEach((type) => plot.classList.remove(type));
+  plot.classList.add(crop);
+  plot.dataset.crop = crop;
+
+  const oldPlant = plot.querySelector(".plant");
+  if (oldPlant) oldPlant.remove();
+
+  const profile = cropProfiles[crop];
+  const plant = createPlant(crop);
+  const requirements = plot.querySelector(".growth-requirements");
+  requirements.innerHTML = `${profile.growth}<br>Water ${profile.water}`;
+
+  const number = plot.querySelector(".plot-number");
+  plot.prepend(plant);
+  plot.setAttribute("role", "img");
+  plot.setAttribute("aria-label", `Plot ${number.textContent}: ${profile.name}. Growth ${profile.growth}, water ${profile.water}, soil ${profile.soil}`);
+}
+
+cropZones.forEach((zoneCrop) => {
+  const area = document.createElement("section");
+  area.className = `planting-area area-${zoneCrop}`;
+  area.setAttribute("aria-label", `${cropProfiles[zoneCrop].name} planting area`);
+
+  const heading = document.createElement("div");
+  heading.className = "area-heading";
+  heading.innerHTML = `<span>Bed ${cropZones.indexOf(zoneCrop) + 1}</span><strong>${cropProfiles[zoneCrop].name}</strong>`;
+  area.appendChild(heading);
+
+  const zoneIndexes = crops
+    .map((crop, index) => crop === zoneCrop ? index : -1)
+    .filter((index) => index >= 0);
+
+  zoneIndexes.forEach((index) => {
+    const crop = crops[index];
+  const plot = document.createElement("div");
+  plot.className = `plot ${crop}`;
+  plot.dataset.crop = crop;
+  plot.setAttribute("role", "img");
+  const profile = cropProfiles[crop];
+  const plant = createPlant(crop);
 
   const number = document.createElement("span");
   number.className = "plot-number";
   number.textContent = String(index + 1).padStart(2, "0");
 
-  plot.append(plant, number);
+  const requirements = document.createElement("span");
+  requirements.className = "growth-requirements";
+  requirements.innerHTML = `${profile.growth}<br>Water ${profile.water}`;
+
+  plot.append(plant, requirements, number);
   plot.tabIndex = 0;
-  plot.setAttribute("aria-label", `Plot ${index + 1}: ${crop}. Press Enter to interact`);
+  plot.setAttribute("aria-label", `Plot ${index + 1}: ${profile.name}. Growth ${profile.growth}, water ${profile.water}, soil ${profile.soil}`);
   plot.addEventListener("click", () => interactWithPlot(plot));
   plot.addEventListener("keydown", (event) => {
     if (event.key === "Enter" || event.key === " ") {
@@ -41,7 +87,10 @@ crops.forEach((crop, index) => {
       interactWithPlot(plot);
     }
   });
-  grid.appendChild(plot);
+    area.appendChild(plot);
+  });
+
+  grid.appendChild(area);
 });
 
 const greenhouse = document.querySelector(".greenhouse");
@@ -49,6 +98,17 @@ const player = document.querySelector("#player");
 const interactionHint = document.querySelector("#interactionHint");
 const controlButtons = document.querySelectorAll(".console-control");
 const movementButtons = document.querySelectorAll("[data-direction]");
+const cropOptions = document.querySelectorAll(".crop-option");
+
+cropOptions.forEach((option) => {
+  option.addEventListener("click", () => {
+    cropOptions.forEach((item) => item.classList.remove("active"));
+    option.classList.add("active");
+    selectedCrop = option.dataset.crop;
+    const profile = cropProfiles[selectedCrop];
+    interactionHint.textContent = `${profile.name} selected - ${profile.growth}, ${profile.water} water`;
+  });
+});
 
 let playerX = greenhouse.clientWidth * 0.48;
 let playerY = 520;
@@ -84,9 +144,7 @@ function updateInteractionHint() {
 
   if (nearestPlot && nearestDistance < 110) {
     const plotNumber = nearestPlot.querySelector(".plot-number").textContent;
-    const crop = nearestPlot.className.split(" ").find((name) =>
-      ["lettuce", "tomato", "carrot", "herb"].includes(name)
-    );
+    const crop = nearestPlot.dataset.crop;
     interactionHint.textContent = `E — Interact with Plot ${plotNumber} (${crop})`;
     nearestPlot.classList.add("nearby");
   } else {
@@ -108,11 +166,11 @@ function interactWithPlot(plot) {
   plot.classList.remove("interacted");
   void plot.offsetWidth;
   plot.classList.add("interacted");
-  const crop = plot.className.split(" ").find((name) =>
-    ["lettuce", "tomato", "carrot", "herb"].includes(name)
-  );
+  updatePlotCrop(plot, selectedCrop);
+  const crop = plot.dataset.crop;
   const plotNumber = plot.querySelector(".plot-number").textContent;
-  interactionHint.textContent = `Plot ${plotNumber}: ${crop} selected`;
+  const profile = cropProfiles[crop];
+  interactionHint.textContent = `Plot ${plotNumber}: ${profile.name} planted - ${profile.growth}, ${profile.water} water`;
 }
 
 document.addEventListener("keydown", (event) => {

@@ -467,6 +467,41 @@ body {
   font-size: 14px;
 }
 
+.crop-selector {
+  display: flex;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.crop-option {
+  min-width: 58px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid #d1dccf;
+  border-radius: 7px;
+  background: #f9faf3;
+  color: #52675a;
+  font: 800 9px "Trebuchet MS", sans-serif;
+  cursor: pointer;
+}
+
+.crop-option:hover,
+.crop-option.active {
+  border-color: #78977e;
+  background: #dceadb;
+  color: #355843;
+  box-shadow: inset 0 0 0 1px rgba(53, 88, 67, 0.12);
+}
+
+.crop-option .legend-dot {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 10px;
+}
+
 .corner-shelf {
   position: relative;
   width: 110px;
@@ -580,8 +615,8 @@ body {
 .crop-grid {
   height: 390px;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  grid-template-rows: repeat(4, 1fr);
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: 1fr;
   gap: 9px;
   padding: 10px;
   border: 8px solid #71513d;
@@ -590,6 +625,37 @@ body {
   box-shadow:
     0 14px 18px rgba(60, 49, 36, 0.18),
     inset 0 0 0 3px #b48861;
+}
+
+.planting-area {
+  min-width: 0;
+  height: 100%;
+  display: grid;
+  grid-template-rows: 28px repeat(5, 1fr);
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid rgba(78, 54, 40, 0.25);
+  border-radius: 8px;
+  background: rgba(139, 103, 74, 0.32);
+}
+
+.area-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: rgba(244, 241, 223, 0.82);
+  color: #52675a;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.area-heading strong {
+  font-size: 9px;
+  text-transform: none;
 }
 
 .plot {
@@ -799,6 +865,32 @@ body {
 
 .plot:hover .plot-number {
   opacity: 1;
+}
+
+.growth-requirements {
+  position: absolute;
+  z-index: 6;
+  left: 4px;
+  right: 28px;
+  bottom: 4px;
+  padding: 3px 5px;
+  border-radius: 5px;
+  background: rgba(27, 59, 47, 0.78);
+  color: #fff;
+  font-size: 7px;
+  font-weight: 800;
+  line-height: 1.25;
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity 150ms ease, transform 150ms ease;
+  pointer-events: none;
+}
+
+.plot:hover .growth-requirements,
+.plot:focus .growth-requirements,
+.plot.nearby .growth-requirements {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .legend {
