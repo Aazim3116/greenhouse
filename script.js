@@ -1121,6 +1121,7 @@ function startLevel(level) {
       { kicker: "Welcome to Greenhouse 01", title: "Learn the growing basics", text: "Select a crop, plant it in a matching bed, and keep its light, water, and temperature levels in the healthy range.", guide: true },
       { kicker: "Move and interact", title: "Explore the greenhouse", text: "Use WASD or the arrow keys to move. Press E near a plot or click it directly.", guide: true },
       { kicker: "Control the environment", title: "Balance greenhouse systems", text: "Adjust sunlight, ventilation and temperature, and set the watering dose.", guide: false },
+      { kicker: "Watch for hazards", title: "Respond to changing conditions", text: "Heat, cold, cloud cover, sudden light, dry spells, and rain may disrupt the greenhouse.", guide: false },
       { kicker: "Level 1 objective", title: "Grow a healthy greenhouse", text: "Maintain 12 healthy crops and reach 8 ready crops before the timer expires.", guide: false }
     ];
   }
