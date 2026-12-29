@@ -53,6 +53,15 @@
             <span>Grow lights</span>
             <strong>ON</strong>
           </button>
+          <div class="light-controller" aria-label="Sunlight intensity control">
+            <button type="button" id="lightDecrease" aria-label="Decrease sunlight">−</button>
+            <label for="lightRange">
+              <span>Sunlight</span>
+              <input id="lightRange" type="range" min="0" max="100" step="5" value="75" />
+            </label>
+            <strong id="lightValue">75%</strong>
+            <button type="button" id="lightIncrease" aria-label="Increase sunlight">+</button>
+          </div>
           <button class="console-control active" type="button" data-control="Temperature" aria-pressed="true">
             <span class="console-symbol">≈</span>
             <span>Ventilation</span>

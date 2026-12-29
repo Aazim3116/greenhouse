@@ -1,8 +1,8 @@
 const cropProfiles = {
-  lettuce: { name: "Lettuce", growth: "45 sec", water: "1 unit", soil: "Loamy" },
-  tomato: { name: "Tomato", growth: "90 sec", water: "2 units", soil: "Rich" },
-  carrot: { name: "Carrot", growth: "70 sec", water: "1 unit", soil: "Sandy" },
-  herb: { name: "Herbs", growth: "55 sec", water: "1 unit", soil: "Light" }
+  lettuce: { name: "Lettuce", growth: "45 sec", water: "1 unit", soil: "Loamy", light: 70 },
+  tomato: { name: "Tomato", growth: "90 sec", water: "2 units", soil: "Rich", light: 85 },
+  carrot: { name: "Carrot", growth: "70 sec", water: "1 unit", soil: "Sandy", light: 65 },
+  herb: { name: "Herbs", growth: "55 sec", water: "1 unit", soil: "Light", light: 60 }
 };
 
 const cropZones = ["lettuce", "tomato", "carrot", "herb"];
@@ -10,6 +10,8 @@ const crops = cropZones.flatMap((crop) => Array(5).fill(crop));
 
 const grid = document.querySelector("#cropGrid");
 let selectedCrop = "lettuce";
+let sunlight = 75;
+let growLightsActive = true;
 
 function createPlant(crop) {
   const plant = document.createElement("div");
@@ -38,12 +40,13 @@ function updatePlotCrop(plot, crop) {
   const profile = cropProfiles[crop];
   const plant = createPlant(crop);
   const requirements = plot.querySelector(".growth-requirements");
-  requirements.innerHTML = `${profile.growth}<br>Water ${profile.water}`;
+  requirements.innerHTML = `${profile.growth}<br>Water ${profile.water}<br>Light ${profile.light}%`;
 
   const number = plot.querySelector(".plot-number");
   plot.prepend(plant);
   plot.setAttribute("role", "img");
-  plot.setAttribute("aria-label", `Plot ${number.textContent}: ${profile.name}. Growth ${profile.growth}, water ${profile.water}, soil ${profile.soil}`);
+  plot.setAttribute("aria-label", `Plot ${number.textContent}: ${profile.name}. Growth ${profile.growth}, water ${profile.water}, soil ${profile.soil}, light ${profile.light}%`);
+  updateLightStatus();
 }
 
 cropZones.forEach((zoneCrop) => {
@@ -75,11 +78,11 @@ cropZones.forEach((zoneCrop) => {
 
   const requirements = document.createElement("span");
   requirements.className = "growth-requirements";
-  requirements.innerHTML = `${profile.growth}<br>Water ${profile.water}`;
+  requirements.innerHTML = `${profile.growth}<br>Water ${profile.water}<br>Light ${profile.light}%`;
 
   plot.append(plant, requirements, number);
   plot.tabIndex = 0;
-  plot.setAttribute("aria-label", `Plot ${index + 1}: ${profile.name}. Growth ${profile.growth}, water ${profile.water}, soil ${profile.soil}`);
+  plot.setAttribute("aria-label", `Plot ${index + 1}: ${profile.name}. Growth ${profile.growth}, water ${profile.water}, soil ${profile.soil}, light ${profile.light}%`);
   plot.addEventListener("click", () => interactWithPlot(plot));
   plot.addEventListener("keydown", (event) => {
     if (event.key === "Enter" || event.key === " ") {
@@ -92,6 +95,49 @@ cropZones.forEach((zoneCrop) => {
 
   grid.appendChild(area);
 });
+
+function updateLightStatus() {
+  let sufficient = 0;
+  let low = 0;
+  let excess = 0;
+
+  document.querySelectorAll(".plot").forEach((plot) => {
+    const profile = cropProfiles[plot.dataset.crop];
+    plot.classList.remove("light-low", "light-optimal", "light-excess");
+
+    if (!growLightsActive) {
+      low += 1;
+      plot.classList.add("light-low");
+      return;
+    }
+
+    const tolerance = 10;
+    if (sunlight < profile.light - tolerance) {
+      low += 1;
+      plot.classList.add("light-low");
+    } else if (sunlight > profile.light + tolerance) {
+      excess += 1;
+      plot.classList.add("light-excess");
+    } else {
+      sufficient += 1;
+      plot.classList.add("light-optimal");
+    }
+  });
+
+  const lightStatus = document.querySelector(".status-item");
+  const lightValue = lightStatus.querySelector("strong");
+  if (!growLightsActive) {
+    lightValue.textContent = "Off";
+  } else if (low > 0 && excess === 0) {
+    lightValue.textContent = "Low";
+  } else if (excess > 0 && low === 0) {
+    lightValue.textContent = "High";
+  } else if (low > 0) {
+    lightValue.textContent = "Mixed";
+  } else {
+    lightValue.textContent = "Optimal";
+  }
+}
 
 const greenhouse = document.querySelector(".greenhouse");
 const player = document.querySelector("#player");
@@ -106,7 +152,7 @@ cropOptions.forEach((option) => {
     option.classList.add("active");
     selectedCrop = option.dataset.crop;
     const profile = cropProfiles[selectedCrop];
-    interactionHint.textContent = `${profile.name} selected - ${profile.growth}, ${profile.water} water`;
+    interactionHint.textContent = `${profile.name} selected - ${profile.growth}, ${profile.water} water, ${profile.light}% light`;
   });
 });
 
@@ -227,6 +273,10 @@ controlButtons.forEach((button) => {
     button.querySelector("strong").textContent = isActive ? "ON" : "OFF";
 
     const statusName = button.dataset.control;
+    if (statusName === "Light") {
+      growLightsActive = isActive;
+      updateLightStatus();
+    }
     const statusItem = [...document.querySelectorAll(".status-item")].find((item) =>
       item.textContent.includes(statusName)
     );
@@ -234,7 +284,7 @@ controlButtons.forEach((button) => {
     if (statusItem) {
       const statusValue = statusItem.querySelector("strong");
       if (isActive) {
-        if (statusName === "Light") statusValue.textContent = "Optimal";
+        if (statusName === "Light") updateLightStatus();
         if (statusName === "Temperature") statusValue.textContent = "24°C";
         if (statusName === "Humidity") statusValue.textContent = "68%";
       } else {
@@ -246,6 +296,24 @@ controlButtons.forEach((button) => {
   });
 });
 
+const lightRange = document.querySelector("#lightRange");
+const lightValue = document.querySelector("#lightValue");
+const lightDecrease = document.querySelector("#lightDecrease");
+const lightIncrease = document.querySelector("#lightIncrease");
+
+function setSunlight(value) {
+  sunlight = Math.max(0, Math.min(100, value));
+  lightRange.value = String(sunlight);
+  lightValue.textContent = `${sunlight}%`;
+  updateLightStatus();
+  interactionHint.textContent = `Sunlight adjusted to ${sunlight}%`;
+}
+
+lightRange.addEventListener("input", (event) => setSunlight(Number(event.target.value)));
+lightDecrease.addEventListener("click", () => setSunlight(sunlight - 5));
+lightIncrease.addEventListener("click", () => setSunlight(sunlight + 5));
+
 window.addEventListener("resize", setPlayerPosition);
 setPlayerPosition();
+updateLightStatus();
 window.requestAnimationFrame(movePlayer);
