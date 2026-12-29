@@ -119,6 +119,7 @@ function updateHUD() {
   if (activeLevel === 2) {
     hazardTarget.textContent = `Hazards managed: ${hazardResponses}`;
     hazardTarget.classList.toggle("optional-objective", false);
+    hazardTarget.classList.toggle("complete", hazardRequirementsMet());
   } else {
     hazardTarget.textContent = "Level 1 hazard training";
     hazardTarget.classList.toggle("optional-objective", true);
@@ -145,7 +146,8 @@ function updateTimer() {
 
     if (healthyPlots >= HEALTHY_CROP_TARGET &&
         matureCount >= READY_CROP_TARGET &&
-        cropRequirementsMet()) {
+        cropRequirementsMet() &&
+        hazardRequirementsMet()) {
       showChallengeResult(true);
     } else {
       timerRunning = false;
@@ -162,7 +164,8 @@ function evaluateChallenge(healthyPlots, matureCount) {
   if (!timerRunning || challengeFinished) return;
   if (healthyPlots >= HEALTHY_CROP_TARGET &&
       matureCount >= READY_CROP_TARGET &&
-      cropRequirementsMet()) {
+      cropRequirementsMet() &&
+      hazardRequirementsMet()) {
     showChallengeResult(true);
   }
 }
@@ -192,7 +195,7 @@ function showChallengeResult(success, reason = "") {
     : `${LEVEL_CONFIG[activeLevel].name} Failed`;
   resultTitle.textContent = success ? "Greenhouse Objectives Achieved" : "Crop Failure";
   resultText.textContent = success
-    ? `You maintained ${HEALTHY_CROP_TARGET} healthy crops, grew ${READY_CROP_TARGET} ready crops, and met all crop requirements.`
+    ? `You maintained ${HEALTHY_CROP_TARGET} healthy crops, grew ${READY_CROP_TARGET} ready crops, managed hazards, and met all crop requirements.`
     : reason || `The timer expired before all Level ${activeLevel} objectives were achieved.`;
   document.querySelector("#resultScore").textContent = String(gameScore);
   document.querySelector("#resultTime").textContent =
@@ -1153,8 +1156,8 @@ function startLevel(level) {
       { kicker: "Welcome to Greenhouse 02", title: "Enter the balanced-growth challenge", text: "Level 2 uses mixed crops, 75 water units, and faster moisture loss.", guide: false },
       { kicker: "Crop requirements", title: "Grow five lettuces and more", text: "You need 5 mature lettuces, 3 mature tomatoes, 2 mature carrots, 16 healthy crops, and 12 ready crops.", guide: false },
       { kicker: "Control the climate", title: "Keep every crop in range", text: "The greenhouse starts warmer. Adjust sunlight and temperature while watering frequently.", guide: false },
-      { kicker: "Environment hazards", title: "React to sudden changes", text: "Heatwaves, cold snaps, cloud fronts, solar flares, dry spells, and rain bursts occur throughout the challenge.", guide: false },
-      { kicker: "Four-minute objective", title: "Complete the challenge", text: "Meet every crop and health target before the timer expires.", guide: false }
+      { kicker: "Environment hazards", title: "React to sudden changes", text: "Heatwaves, cold snaps, cloud fronts, solar flares, dry spells, and rain bursts occur throughout the challenge. Manage at least 3.", guide: false },
+      { kicker: "Four-minute objective", title: "Complete the challenge", text: "Meet the mixed-crop, health, ready-crop, and hazard-response targets before the timer expires.", guide: false }
     ];
   } else {
     tutorialSteps = [
