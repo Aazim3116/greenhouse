@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Greenhouse Environment</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">🌿</span>
+          <div>
+            <p class="eyebrow">Growing Zone</p>
+            <h1>Greenhouse 01</h1>
+          </div>
+        </div>
+
+        <div class="environment-status">
+          <div class="status-item">
+            <span class="status-icon sun" aria-hidden="true"></span>
+            <div>
+              <span>Light</span>
+              <strong>Optimal</strong>
+            </div>
+          </div>
+          <div class="status-item">
+            <span class="status-icon temperature" aria-hidden="true"></span>
+            <div>
+              <span>Temperature</span>
+              <strong>24°C</strong>
+            </div>
+          </div>
+          <div class="status-item">
+            <span class="status-icon humidity" aria-hidden="true"></span>
+            <div>
+              <span>Humidity</span>
+              <strong>68%</strong>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <section class="greenhouse" aria-label="Greenhouse growing environment">
+        <div class="back-wall">
+          <div class="wall-glass"></div>
+          <div class="wall-beam beam-left"></div>
+          <div class="wall-beam beam-right"></div>
+          <div class="wall-beam beam-center"></div>
+        </div>
+
+        <div class="roof" aria-hidden="true">
+          <div class="roof-panel panel-a"></div>
+          <div class="roof-panel panel-b"></div>
+          <div class="roof-panel panel-c"></div>
+          <div class="roof-ridge"></div>
+        </div>
+
+        <div class="side-structure side-left" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        <div class="side-structure side-right" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+
+        <div class="environment-details">
+          <div class="corner-shelf shelf-left" aria-label="Garden tool shelf">
+            <span class="pot pot-small"></span>
+            <span class="pot pot-tall"></span>
+            <span class="watering-can"></span>
+          </div>
+
+          <div class="grow-label">
+            <span>SECTION A</span>
+            <strong>Mixed Crop Beds</strong>
+          </div>
+
+          <div class="corner-shelf shelf-right" aria-label="Seed shelf">
+            <span class="seed-box box-a">L</span>
+            <span class="seed-box box-b">T</span>
+            <span class="seed-box box-c">C</span>
+          </div>
+        </div>
+
+        <div class="bed-area">
+          <div class="aisle aisle-left" aria-hidden="true"></div>
+          <div class="crop-grid" id="cropGrid" aria-label="Twenty greenhouse planting plots"></div>
+          <div class="aisle aisle-right" aria-hidden="true"></div>
+        </div>
+      </section>
+
+      <footer class="legend" aria-label="Crop legend">
+        <div class="legend-title">
+          <span>Crop layout</span>
+          <strong id="cropCount">20 plots</strong>
+        </div>
+        <div class="legend-items">
+          <span><i class="legend-dot lettuce"></i>Lettuce</span>
+          <span><i class="legend-dot tomato"></i>Tomatoes</span>
+          <span><i class="legend-dot carrot"></i>Carrots</span>
+          <span><i class="legend-dot herb"></i>Herbs</span>
+        </div>
+      </footer>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>
