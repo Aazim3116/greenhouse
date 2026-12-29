@@ -430,7 +430,7 @@ body {
 
 .environment-details {
   position: absolute;
-  z-index: 6;
+  z-index: 40;
   top: 104px;
   left: 86px;
   right: 86px;
@@ -634,6 +634,7 @@ body {
   grid-template-rows: 28px repeat(5, 1fr);
   gap: 4px;
   padding: 5px;
+  overflow: hidden;
   border: 1px solid rgba(78, 54, 40, 0.25);
   border-radius: 8px;
   background: rgba(139, 103, 74, 0.32);
@@ -714,6 +715,7 @@ body {
   height: 62px;
   transform: translateY(3px);
   filter: drop-shadow(0 5px 3px rgba(35, 43, 28, 0.22));
+  pointer-events: none;
 }
 
 .lettuce .plant::before,
