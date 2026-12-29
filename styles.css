@@ -464,6 +464,25 @@ body {
   font-size: 26px;
 }
 
+.result-card.success {
+  border: 2px solid #78a85d;
+  box-shadow: 0 22px 55px rgba(72, 128, 75, 0.28);
+}
+
+.result-card.failure {
+  border: 2px solid #bd604d;
+  box-shadow: 0 22px 55px rgba(150, 72, 58, 0.28);
+}
+
+.result-card.failure h2 {
+  color: #9e5546;
+}
+
+.result-card.failure button {
+  border-color: #a85e4e;
+  background: #a85e4e;
+}
+
 .result-card p {
   margin: 0;
   color: #607365;

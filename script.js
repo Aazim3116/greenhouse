@@ -79,23 +79,26 @@ function evaluateChallenge(healthyPlots, matureCount) {
   }
 }
 
-function showChallengeResult(success) {
+function showChallengeResult(success, reason = "") {
   if (challengeFinished) return;
   challengeFinished = true;
   timerRunning = false;
 
   const result = document.querySelector("#levelResult");
+  const resultCard = result.querySelector(".result-card");
   const resultKicker = document.querySelector("#resultKicker");
   const resultTitle = document.querySelector("#resultTitle");
   const resultText = document.querySelector("#resultText");
   const minutes = Math.floor(remainingTime / 60);
   const seconds = remainingTime % 60;
 
+  resultCard.classList.toggle("failure", !success);
+  resultCard.classList.toggle("success", success);
   resultKicker.textContent = success ? "Level 1 Complete" : "Level 1 Incomplete";
   resultTitle.textContent = success ? "Greenhouse Challenge Passed" : "Challenge Not Completed";
   resultText.textContent = success
     ? "You maintained enough healthy crops and reached the ready-crop target."
-    : "The timer expired before 12 healthy crops and 8 ready crops were achieved.";
+    : reason || "The timer expired before 12 healthy crops and 8 ready crops were achieved.";
   document.querySelector("#resultScore").textContent = String(gameScore);
   document.querySelector("#resultTime").textContent =
     `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
@@ -232,6 +235,7 @@ function cropConditionsAreSuitable(plot) {
 function updateCropHealth() {
   let healthy = 0;
   let totalHealth = 0;
+  let critical = 0;
 
   document.querySelectorAll(".plot").forEach((plot) => {
     const suitable = cropConditionsAreSuitable(plot);
@@ -250,6 +254,7 @@ function updateCropHealth() {
     plot.classList.remove("health-warning", "health-critical");
     if (health < 40) {
       plot.classList.add("health-critical");
+      critical += 1;
     } else if (health < 75) {
       plot.classList.add("health-warning");
     }
@@ -286,6 +291,13 @@ function updateCropHealth() {
   }
   document.querySelector("#careScore").textContent = String(careScore);
   updateHUD();
+
+  if (timerRunning && !challengeFinished && (critical >= 5 || averageHealth < 35)) {
+    showChallengeResult(
+      false,
+      `Crops became unhealthy: ${critical} plots are critical and average health is ${averageHealth}%.`
+    );
+  }
 }
 
 function updateGrowthStatus() {
