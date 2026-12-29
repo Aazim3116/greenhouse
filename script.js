@@ -19,7 +19,7 @@ let ventilationActive = true;
 let careScore = 0;
 let gameScore = 0;
 let remainingTime = 180;
-let timerRunning = true;
+let timerRunning = false;
 
 function updateHUD() {
   const matureCount = document.querySelectorAll(".growth-mature").length;
@@ -708,6 +708,76 @@ window.setInterval(updateCropHealth, 5000);
 window.setInterval(updateTimer, 1000);
 
 window.addEventListener("resize", setPlayerPosition);
+
+const tutorialSteps = [
+  {
+    kicker: "Welcome to Greenhouse 01",
+    title: "Learn the growing basics",
+    text: "Select a crop, plant it in a matching bed, and keep its light, water, and temperature levels in the healthy range.",
+    guide: true
+  },
+  {
+    kicker: "Move and interact",
+    title: "Explore the greenhouse",
+    text: "Use WASD or the arrow keys to move the gardener. Press E near a plot or click a plot directly to interact.",
+    guide: true
+  },
+  {
+    kicker: "Control the environment",
+    title: "Balance greenhouse systems",
+    text: "Adjust sunlight, ventilation and temperature, and set the watering dose. Green icons and health bars show when crops are stable.",
+    guide: false
+  },
+  {
+    kicker: "Level 1 objective",
+    title: "Grow a healthy greenhouse",
+    text: "Maintain strong crop health, reach ready growth stages, and earn care points before the three-minute timer expires.",
+    guide: false
+  }
+];
+
+let tutorialStep = 0;
+const levelIntro = document.querySelector("#levelIntro");
+const tutorialTitle = document.querySelector("#tutorialTitle");
+const tutorialKicker = document.querySelector("#tutorialKicker");
+const tutorialText = document.querySelector("#tutorialText");
+const tutorialProgress = document.querySelector("#tutorialProgress");
+const controlGuide = document.querySelector("#controlGuide");
+const nextTutorial = document.querySelector("#nextTutorial");
+const skipTutorial = document.querySelector("#skipTutorial");
+
+function renderTutorialStep() {
+  const step = tutorialSteps[tutorialStep];
+  tutorialProgress.textContent = `${tutorialStep + 1} / ${tutorialSteps.length}`;
+  tutorialKicker.textContent = step.kicker;
+  tutorialTitle.textContent = step.title;
+  tutorialText.textContent = step.text;
+  controlGuide.style.display = step.guide ? "grid" : "none";
+  nextTutorial.textContent =
+    tutorialStep === tutorialSteps.length - 1 ? "Start Level 1" : "Next";
+}
+
+function finishTutorial() {
+  levelIntro.classList.add("hidden");
+  levelIntro.setAttribute("aria-hidden", "true");
+  timerRunning = true;
+  interactionHint.textContent =
+    "Level 1 started - select a crop and move to a planting bed";
+  nextTutorial.blur();
+}
+
+nextTutorial.addEventListener("click", () => {
+  if (tutorialStep < tutorialSteps.length - 1) {
+    tutorialStep += 1;
+    renderTutorialStep();
+  } else {
+    finishTutorial();
+  }
+});
+
+skipTutorial.addEventListener("click", finishTutorial);
+renderTutorialStep();
+
 setPlayerPosition();
 updateLightStatus();
 updateWaterStatus();

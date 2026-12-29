@@ -60,6 +60,36 @@
       </header>
 
       <section class="greenhouse" aria-label="Greenhouse growing environment">
+        <div class="level-intro" id="levelIntro" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle">
+          <div class="intro-card">
+            <div class="intro-topline">
+              <span>Level 1</span>
+              <strong id="tutorialProgress">1 / 4</strong>
+            </div>
+            <div class="intro-art" aria-hidden="true">
+              <span class="intro-sun"></span>
+              <span class="intro-leaf leaf-one"></span>
+              <span class="intro-leaf leaf-two"></span>
+              <span class="intro-plot"></span>
+            </div>
+            <p class="intro-kicker" id="tutorialKicker">Welcome to Greenhouse 01</p>
+            <h2 id="tutorialTitle">Learn the growing basics</h2>
+            <p id="tutorialText">
+              Your first task is to keep every crop healthy while learning how light, water, temperature, and time work together.
+            </p>
+            <div class="control-guide" id="controlGuide">
+              <div><strong>WASD</strong><span>Move</span></div>
+              <div><strong>Arrow keys</strong><span>Move</span></div>
+              <div><strong>E</strong><span>Interact</span></div>
+              <div><strong>Mouse</strong><span>Select</span></div>
+            </div>
+            <div class="intro-actions">
+              <button type="button" id="skipTutorial">Skip tutorial</button>
+              <button type="button" id="nextTutorial" class="primary">Next</button>
+            </div>
+          </div>
+        </div>
+
         <aside class="game-hud" aria-label="Greenhouse game information">
           <div class="hud-title">
             <span>Mission</span>
