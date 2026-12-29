@@ -69,6 +69,10 @@ function cropRequirementsMet() {
   return Object.entries(requirements).every(([crop, target]) => counts[crop] >= target);
 }
 
+function hazardRequirementsMet() {
+  return activeLevel !== 2 || hazardResponses >= 3;
+}
+
 function updateHUD() {
   const matureCount = document.querySelectorAll(".growth-mature").length;
   const healthyPlots = [...document.querySelectorAll(".plot")].filter((plot) =>
@@ -388,8 +392,12 @@ function updateCropHealth() {
   document.querySelector("#careScore").textContent = String(careScore);
   updateHUD();
 
+  const failureThreshold = activeLevel === 2
+    ? (critical >= 3 || averageHealth < 45)
+    : (critical >= 5 || averageHealth < 35);
+
   if (timerRunning && !challengeFinished &&
-      (healthy === 0 || critical >= 5 || averageHealth < 35)) {
+      (healthy === 0 || failureThreshold)) {
     showChallengeResult(
       false,
       `Crops became unhealthy: ${critical} plots are critical and average health is ${averageHealth}%.`
