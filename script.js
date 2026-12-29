@@ -27,6 +27,8 @@ let hazardSeconds = 0;
 let hazardCountdown = 20;
 let hazardTypeIndex = 0;
 let hazardExtraMoistureDecay = 0;
+let hazardResponses = 0;
+let activeHazardAdjusted = false;
 const HEALTHY_CROP_THRESHOLD = 80;
 const LEVEL_CONFIG = {
   1: {
@@ -93,6 +95,7 @@ function updateHUD() {
   const healthyTarget = document.querySelector("#objectiveHealth");
   const readyTarget = document.querySelector("#objectiveReady");
   const cropTarget = document.querySelector("#objectiveCrops");
+  const hazardTarget = document.querySelector("#objectiveHazard");
   healthyTarget.textContent = `Healthy crops: ${Math.min(healthyPlots, HEALTHY_CROP_TARGET)} / ${HEALTHY_CROP_TARGET}`;
   readyTarget.textContent = `Ready crops: ${Math.min(matureCount, READY_CROP_TARGET)} / ${READY_CROP_TARGET}`;
   healthyTarget.classList.toggle("complete", healthyPlots >= HEALTHY_CROP_TARGET);
@@ -107,6 +110,14 @@ function updateHUD() {
   } else {
     cropTarget.textContent = "Mixed crop challenge";
     cropTarget.classList.toggle("optional-objective", true);
+  }
+
+  if (activeLevel === 2) {
+    hazardTarget.textContent = `Hazards managed: ${hazardResponses}`;
+    hazardTarget.classList.toggle("optional-objective", false);
+  } else {
+    hazardTarget.textContent = "Level 1 hazard training";
+    hazardTarget.classList.toggle("optional-objective", true);
   }
 
   evaluateChallenge(healthyPlots, matureCount);
@@ -542,6 +553,9 @@ function waterPlot(plot) {
 
   plot.dataset.moisture = String(projected);
   waterSupply -= waterDose;
+  if (activeLevel === 2 && activeHazard?.type === "water") {
+    activeHazardAdjusted = true;
+  }
   updateWaterStatus();
   updateGrowthStatus();
   updateCropHealth();
@@ -780,6 +794,9 @@ const lightIncrease = document.querySelector("#lightIncrease");
 
 function setSunlight(value) {
   sunlight = Math.max(0, Math.min(100, value));
+  if (activeLevel === 2 && activeHazard?.type === "light") {
+    activeHazardAdjusted = true;
+  }
   lightRange.value = String(sunlight);
   lightValue.textContent = `${sunlight}%`;
   updateLightStatus();
@@ -799,6 +816,9 @@ const waterIncrease = document.querySelector("#waterIncrease");
 
 function setWaterDose(value) {
   waterDose = Math.max(5, Math.min(20, value));
+  if (activeLevel === 2 && activeHazard?.type === "water") {
+    activeHazardAdjusted = true;
+  }
   waterRange.value = String(waterDose);
   waterValue.textContent = `${waterDose}u`;
   interactionHint.textContent = `Water dose set to ${waterDose} units`;
@@ -815,6 +835,9 @@ const temperatureIncrease = document.querySelector("#temperatureIncrease");
 
 function setGreenhouseTemperature(value) {
   greenhouseTemperature = Math.max(10, Math.min(35, value));
+  if (activeLevel === 2 && activeHazard?.type === "temperature") {
+    activeHazardAdjusted = true;
+  }
   temperatureRange.value = String(greenhouseTemperature);
   temperatureValue.textContent = `${greenhouseTemperature}°C`;
 
@@ -842,6 +865,11 @@ temperatureIncrease.addEventListener("click", () => setGreenhouseTemperature(gre
 function clearActiveHazard() {
   if (!activeHazard) return;
 
+  if (activeLevel === 2 && activeHazardAdjusted) {
+    hazardResponses += 1;
+    careScore += 2;
+  }
+
   if (activeHazard.type === "temperature") {
     greenhouseTemperature = activeHazard.previousValue;
   } else if (activeHazard.type === "light") {
@@ -852,6 +880,7 @@ function clearActiveHazard() {
   }
 
   activeHazard = null;
+  activeHazardAdjusted = false;
   hazardSeconds = 0;
   hazardCountdown = activeLevel === 2 ? 25 : 35;
 
@@ -868,6 +897,7 @@ function clearActiveHazard() {
 
 function triggerEnvironmentHazard() {
   if (!timerRunning || challengeFinished) return;
+  activeHazardAdjusted = false;
 
   const types = ["temperature", "light", "water"];
   const type = types[hazardTypeIndex % types.length];
@@ -1071,6 +1101,8 @@ function startLevel(level) {
   ventilationActive = true;
   careScore = 0;
   gameScore = 0;
+  hazardResponses = 0;
+  activeHazardAdjusted = false;
   challengeFinished = false;
   timerRunning = false;
   activeHazard = null;
