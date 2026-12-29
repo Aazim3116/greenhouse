@@ -665,6 +665,10 @@ const cropOptions = document.querySelectorAll(".crop-option");
 
 cropOptions.forEach((option) => {
   option.addEventListener("click", () => {
+    if (gameState !== "playing") {
+      interactionHint.textContent = "Crop selection is unavailable while paused";
+      return;
+    }
     cropOptions.forEach((item) => item.classList.remove("active"));
     option.classList.add("active");
     selectedCrop = option.dataset.crop;
@@ -926,13 +930,14 @@ const lightIncrease = document.querySelector("#lightIncrease");
 
 function setSunlight(value) {
   if (gameState !== "playing") return;
+  const previousSunlight = sunlight;
   sunlight = Math.max(0, Math.min(100, value));
   if (activeLevel === 2 && activeHazard?.type === "light") {
     const suitablePlots = [...document.querySelectorAll(".plot")].filter((plot) => {
       const profile = cropProfiles[plot.dataset.crop];
       return sunlight >= profile.light - 10 && sunlight <= profile.light + 10;
     }).length;
-    activeHazardAdjusted = suitablePlots >= 12;
+    activeHazardAdjusted = previousSunlight !== sunlight && suitablePlots >= 12;
   }
   lightRange.value = String(sunlight);
   lightValue.textContent = `${sunlight}%`;
@@ -953,9 +958,11 @@ const waterIncrease = document.querySelector("#waterIncrease");
 
 function setWaterDose(value) {
   if (gameState !== "playing") return;
+  const previousWaterDose = waterDose;
   waterDose = Math.max(5, Math.min(20, value));
   if (activeLevel === 2 && activeHazard?.type === "water" &&
-      activeHazard.name.includes("Rain burst") && waterDose <= 5) {
+      activeHazard.name.includes("Rain burst") &&
+      previousWaterDose !== waterDose && waterDose <= 5) {
     activeHazardAdjusted = true;
   }
   waterRange.value = String(waterDose);
@@ -974,6 +981,7 @@ const temperatureIncrease = document.querySelector("#temperatureIncrease");
 
 function setGreenhouseTemperature(value) {
   if (gameState !== "playing") return;
+  const previousTemperature = greenhouseTemperature;
   greenhouseTemperature = Math.max(10, Math.min(35, value));
   if (activeLevel === 2 && activeHazard?.type === "temperature") {
     const suitablePlots = [...document.querySelectorAll(".plot")].filter((plot) => {
@@ -981,7 +989,7 @@ function setGreenhouseTemperature(value) {
       return greenhouseTemperature >= profile.temperature[0] &&
         greenhouseTemperature <= profile.temperature[1];
     }).length;
-    activeHazardAdjusted = suitablePlots >= 12;
+    activeHazardAdjusted = previousTemperature !== greenhouseTemperature && suitablePlots >= 12;
   }
   temperatureRange.value = String(greenhouseTemperature);
   temperatureValue.textContent = `${greenhouseTemperature}°C`;
