@@ -154,9 +154,20 @@ function updateTimer() {
     } else {
       timerRunning = false;
       interactionHint.textContent = "Time's up - greenhouse session complete";
+      const unmet = [];
+      if (healthyPlots < HEALTHY_CROP_TARGET) {
+        unmet.push(`${HEALTHY_CROP_TARGET - healthyPlots} healthy crops missing`);
+      }
+      if (matureCount < READY_CROP_TARGET) {
+        unmet.push(`${READY_CROP_TARGET - matureCount} ready crops missing`);
+      }
+      if (!cropRequirementsMet()) unmet.push("mixed-crop requirements incomplete");
+      if (!hazardRequirementsMet()) {
+        unmet.push(`${Math.max(0, 3 - hazardResponses)} hazard responses missing`);
+      }
       showChallengeResult(
         false,
-        `The timer expired before ${HEALTHY_CROP_TARGET} healthy crops and ${READY_CROP_TARGET} ready crops were achieved.`
+        `The timer expired. Remaining objectives: ${unmet.join(", ")}.`
       );
     }
   }
@@ -391,12 +402,6 @@ function updateCropHealth() {
   const averageHealth = Math.round(totalHealth / document.querySelectorAll(".plot").length);
   document.querySelector("#averageHealth").textContent = `${averageHealth}%`;
 
-  if (healthy === document.querySelectorAll(".plot").length) {
-    careScore += 2;
-  } else if (healthy > 0) {
-    careScore += 1;
-  }
-  document.querySelector("#careScore").textContent = String(careScore);
   updateHUD();
 
   const failureThreshold = activeLevel === 2
@@ -410,6 +415,21 @@ function updateCropHealth() {
       `Crops became unhealthy: ${critical} plots are critical and average health is ${averageHealth}%.`
     );
   }
+}
+
+function updatePeriodicCareScore() {
+  if (gameState !== "playing" || !timerRunning) return;
+  const healthyPlots = [...document.querySelectorAll(".plot")].filter((plot) =>
+    Number(plot.dataset.health || 100) >= HEALTHY_CROP_THRESHOLD
+  ).length;
+
+  if (healthyPlots === document.querySelectorAll(".plot").length) {
+    careScore += 2;
+  } else if (healthyPlots > 0) {
+    careScore += 1;
+  }
+  document.querySelector("#careScore").textContent = String(careScore);
+  updateHUD();
 }
 
 function updateGrowthStatus() {
@@ -539,6 +559,10 @@ function updateWaterStatus() {
 }
 
 function waterPlot(plot) {
+  if (gameState !== "playing" || !timerRunning) {
+    interactionHint.textContent = "Watering is unavailable while the game is paused";
+    return false;
+  }
   if (waterSupply < waterDose) {
     interactionHint.textContent = "Water supply too low";
     return false;
@@ -810,6 +834,10 @@ document.addEventListener("keyup", (event) => {
 });
 
 function movePlayer() {
+  if (gameState !== "playing") {
+    window.requestAnimationFrame(movePlayer);
+    return;
+  }
   const previousX = playerX;
   const previousY = playerY;
   if (keys.has("arrowup") || keys.has("w")) playerY -= moveSpeed;
@@ -1111,7 +1139,10 @@ window.setInterval(() => {
   if (timerRunning && gameState === "playing") updateGrowthStatus();
 }, 1000);
 window.setInterval(() => {
-  if (timerRunning && gameState === "playing") updateCropHealth();
+  if (timerRunning && gameState === "playing") {
+    updateCropHealth();
+    updatePeriodicCareScore();
+  }
 }, 5000);
 window.setInterval(updateTimer, 1000);
 window.setInterval(updateHazardStatus, 1000);
