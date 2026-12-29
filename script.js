@@ -21,6 +21,9 @@ let gameScore = 0;
 let remainingTime = 180;
 let timerRunning = false;
 let challengeFinished = false;
+const HEALTHY_CROP_TARGET = 12;
+const READY_CROP_TARGET = 8;
+const HEALTHY_CROP_THRESHOLD = 80;
 
 function updateHUD() {
   const matureCount = document.querySelectorAll(".growth-mature").length;
@@ -47,10 +50,10 @@ function updateHUD() {
 
   const healthyTarget = document.querySelector("#objectiveHealth");
   const readyTarget = document.querySelector("#objectiveReady");
-  healthyTarget.textContent = `Healthy crops: ${Math.min(healthyPlots, 12)} / 12`;
-  readyTarget.textContent = `Ready crops: ${Math.min(matureCount, 8)} / 8`;
-  healthyTarget.classList.toggle("complete", healthyPlots >= 12);
-  readyTarget.classList.toggle("complete", matureCount >= 8);
+  healthyTarget.textContent = `Healthy crops: ${Math.min(healthyPlots, HEALTHY_CROP_TARGET)} / ${HEALTHY_CROP_TARGET}`;
+  readyTarget.textContent = `Ready crops: ${Math.min(matureCount, READY_CROP_TARGET)} / ${READY_CROP_TARGET}`;
+  healthyTarget.classList.toggle("complete", healthyPlots >= HEALTHY_CROP_TARGET);
+  readyTarget.classList.toggle("complete", matureCount >= READY_CROP_TARGET);
 
   evaluateChallenge(healthyPlots, matureCount);
 }
@@ -66,15 +69,27 @@ function updateTimer() {
   timer.classList.toggle("timer-warning", remainingTime <= 30);
 
   if (remainingTime === 0) {
-    timerRunning = false;
-    interactionHint.textContent = "Time's up - greenhouse session complete";
-    showChallengeResult(false);
+    const healthyPlots = [...document.querySelectorAll(".plot")].filter((plot) =>
+      Number(plot.dataset.health || 100) >= HEALTHY_CROP_THRESHOLD
+    ).length;
+    const matureCount = document.querySelectorAll(".growth-mature").length;
+
+    if (healthyPlots >= HEALTHY_CROP_TARGET && matureCount >= READY_CROP_TARGET) {
+      showChallengeResult(true);
+    } else {
+      timerRunning = false;
+      interactionHint.textContent = "Time's up - greenhouse session complete";
+      showChallengeResult(
+        false,
+        `The timer expired before ${HEALTHY_CROP_TARGET} healthy crops and ${READY_CROP_TARGET} ready crops were achieved.`
+      );
+    }
   }
 }
 
 function evaluateChallenge(healthyPlots, matureCount) {
   if (!timerRunning || challengeFinished) return;
-  if (healthyPlots >= 12 && matureCount >= 8) {
+  if (healthyPlots >= HEALTHY_CROP_TARGET && matureCount >= READY_CROP_TARGET) {
     showChallengeResult(true);
   }
 }
@@ -86,24 +101,29 @@ function showChallengeResult(success, reason = "") {
 
   const result = document.querySelector("#levelResult");
   const resultCard = result.querySelector(".result-card");
+  const resultIcon = document.querySelector("#resultIcon");
   const resultKicker = document.querySelector("#resultKicker");
   const resultTitle = document.querySelector("#resultTitle");
   const resultText = document.querySelector("#resultText");
+  const retryButton = document.querySelector("#retryLevel");
   const minutes = Math.floor(remainingTime / 60);
   const seconds = remainingTime % 60;
 
   resultCard.classList.toggle("failure", !success);
   resultCard.classList.toggle("success", success);
-  resultKicker.textContent = success ? "Level 1 Complete" : "Level 1 Incomplete";
-  resultTitle.textContent = success ? "Greenhouse Challenge Passed" : "Challenge Not Completed";
+  resultIcon.textContent = success ? "✓" : "×";
+  resultIcon.className = `result-icon ${success ? "success" : "failure"}`;
+  resultKicker.textContent = success ? "Level 1 Victory" : "Level 1 Failed";
+  resultTitle.textContent = success ? "Greenhouse Objectives Achieved" : "Crop Failure";
   resultText.textContent = success
-    ? "You maintained enough healthy crops and reached the ready-crop target."
-    : reason || "The timer expired before 12 healthy crops and 8 ready crops were achieved.";
+    ? `You maintained ${HEALTHY_CROP_TARGET} healthy crops and grew ${READY_CROP_TARGET} ready crops.`
+    : reason || `The timer expired before ${HEALTHY_CROP_TARGET} healthy crops and ${READY_CROP_TARGET} ready crops were achieved.`;
   document.querySelector("#resultScore").textContent = String(gameScore);
   document.querySelector("#resultTime").textContent =
     `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
   document.querySelector("#resultHealth").textContent =
     document.querySelector("#averageHealth").textContent;
+  retryButton.textContent = success ? "Play Level 1 Again" : "Retry Level 1";
   result.classList.remove("hidden");
   interactionHint.textContent = success
     ? "Challenge complete - replay or adjust the greenhouse"
@@ -292,7 +312,8 @@ function updateCropHealth() {
   document.querySelector("#careScore").textContent = String(careScore);
   updateHUD();
 
-  if (timerRunning && !challengeFinished && (critical >= 5 || averageHealth < 35)) {
+  if (timerRunning && !challengeFinished &&
+      (healthy === 0 || critical >= 5 || averageHealth < 35)) {
     showChallengeResult(
       false,
       `Crops became unhealthy: ${critical} plots are critical and average health is ${averageHealth}%.`
