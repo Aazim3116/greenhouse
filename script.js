@@ -124,12 +124,12 @@ document.addEventListener("keydown", (event) => {
     const nearbyPlot = document.querySelector(".plot.nearby");
     if (nearbyPlot) interactWithPlot(nearbyPlot);
   } else {
-    keys.add(event.key.toLower());
+    keys.add(event.key.toLowerCase());
   }
 });
 
 document.addEventListener("keyup", (event) => {
-  keys.delete(event.key.toLower());
+  keys.delete(event.key.toLowerCase());
 });
 
 function movePlayer() {
