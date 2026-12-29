@@ -1419,7 +1419,7 @@ function pauseGame() {
   const progress = readLevelProgress();
   document.querySelector("#pauseProgress").textContent =
     `${LEVEL_CONFIG[activeLevel].name} in progress - Score ${gameScore} - ` +
-    `Level ${progress.unlockedLevel > activeLevel ? "2 unlocked" : "1 unlocked"}`;
+    `Level ${progress.unlockedLevel} unlocked`;
   pauseButton.textContent = "Resume";
   pauseButton.setAttribute("aria-label", "Resume game");
   keys.clear();
