@@ -648,12 +648,77 @@ let playerX = greenhouse.clientWidth * 0.48;
 let playerY = 520;
 const moveSpeed = 9;
 const keys = new Set();
+const PLAYER_HALF_WIDTH = 21;
+const PLAYER_HALF_HEIGHT = 31;
+
+function getGreenhouseRelativeRect(element) {
+  const greenhouseRect = greenhouse.getBoundingClientRect();
+  const rect = element.getBoundingClientRect();
+  return {
+    left: rect.left - greenhouseRect.left,
+    top: rect.top - greenhouseRect.top,
+    right: rect.right - greenhouseRect.left,
+    bottom: rect.bottom - greenhouseRect.top
+  };
+}
+
+function playerRectAt(x, y) {
+  return {
+    left: x - PLAYER_HALF_WIDTH,
+    top: y - PLAYER_HALF_HEIGHT,
+    right: x + PLAYER_HALF_WIDTH,
+    bottom: y + PLAYER_HALF_HEIGHT
+  };
+}
+
+function rectanglesOverlap(a, b, padding = 0) {
+  return a.left < b.right - padding &&
+    a.right > b.left + padding &&
+    a.top < b.bottom - padding &&
+    a.bottom > b.top + padding;
+}
+
+function isPlayerPositionBlocked(x, y) {
+  const playerRect = playerRectAt(x, y);
+  const greenhouseRect = {
+    left: 0,
+    top: 54,
+    right: greenhouse.clientWidth,
+    bottom: greenhouse.clientHeight
+  };
+
+  if (!rectanglesOverlap(playerRect, greenhouseRect)) return true;
+
+  const obstacleSelectors = [
+    ".game-hud",
+    ".control-console",
+    ".hazard-alert:not(.hidden)",
+    ".environment-details",
+    ".movement-pad",
+    ".plot"
+  ];
+
+  return [...document.querySelectorAll(obstacleSelectors.join(","))].some((obstacle) => {
+    const rect = getGreenhouseRelativeRect(obstacle);
+    return rectanglesOverlap(playerRect, rect, 3);
+  });
+}
 
 function setPlayerPosition() {
   const maxX = greenhouse.clientWidth - 24;
   const maxY = greenhouse.clientHeight - 28;
-  playerX = Math.max(24, Math.min(maxX, playerX));
-  playerY = Math.max(74, Math.min(maxY, playerY));
+  const previousX = playerX;
+  const previousY = playerY;
+  const candidateX = Math.max(24, Math.min(maxX, playerX));
+  const candidateY = Math.max(74, Math.min(maxY, playerY));
+
+  if (isPlayerPositionBlocked(candidateX, candidateY)) {
+    playerX = previousX;
+    playerY = previousY;
+  } else {
+    playerX = candidateX;
+    playerY = candidateY;
+  }
   player.style.left = `${playerX}px`;
   player.style.top = `${playerY}px`;
   updateInteractionHint();
@@ -691,11 +756,24 @@ function updateInteractionHint() {
 }
 
 function interactWithPlot(plot) {
+  if (!levelIntro.classList.contains("hidden") ||
+      !document.querySelector("#levelResult").classList.contains("hidden") ||
+      !timerRunning ||
+      challengeFinished) {
+    interactionHint.textContent = "Interactions are unavailable right now";
+    return false;
+  }
+
   const greenhouseRect = greenhouse.getBoundingClientRect();
   const plotRect = plot.getBoundingClientRect();
-  playerX = plotRect.left - greenhouseRect.left + plotRect.width / 2;
-  playerY = plotRect.top - greenhouseRect.top + plotRect.height / 2 + 48;
-  setPlayerPosition();
+  const plotX = plotRect.left - greenhouseRect.left + plotRect.width / 2;
+  const plotY = plotRect.top - greenhouseRect.top + plotRect.height / 2;
+  const distance = Math.hypot(playerX - plotX, playerY - plotY);
+
+  if (distance >= 110) {
+    interactionHint.textContent = `Move closer to Plot ${plot.querySelector(".plot-number").textContent}`;
+    return false;
+  }
 
   plot.classList.remove("interacted");
   void plot.offsetWidth;
