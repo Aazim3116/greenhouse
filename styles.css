@@ -409,6 +409,104 @@ body {
   font-size: 12px;
 }
 
+.level-objectives {
+  display: grid;
+  gap: 4px;
+  padding: 7px 9px;
+  border-bottom: 1px solid #e2e8df;
+  color: #607365;
+  font-size: 9px;
+  font-weight: 900;
+}
+
+.level-objectives span.complete {
+  color: #557f50;
+}
+
+.level-result {
+  position: absolute;
+  z-index: 110;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(28, 61, 49, 0.48);
+  backdrop-filter: blur(3px);
+}
+
+.level-result.hidden {
+  display: none;
+}
+
+.result-card {
+  width: min(390px, calc(100% - 32px));
+  display: grid;
+  gap: 10px;
+  padding: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 16px;
+  background: #f8f9f1;
+  box-shadow: 0 22px 55px rgba(24, 53, 41, 0.28);
+  text-align: center;
+}
+
+.result-kicker {
+  color: #879486;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+.result-card h2 {
+  margin: 0;
+  color: #355843;
+  font-family: Georgia, serif;
+  font-size: 26px;
+}
+
+.result-card p {
+  margin: 0;
+  color: #607365;
+  font-size: 12px;
+}
+
+.result-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.result-stats div {
+  display: grid;
+  gap: 3px;
+  padding: 8px 4px;
+  border: 1px solid #dbe4d8;
+  border-radius: 8px;
+  background: #f4f7ef;
+}
+
+.result-stats span {
+  color: #879486;
+  font-size: 8px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.result-stats strong {
+  color: #355843;
+  font-size: 13px;
+}
+
+.result-card button {
+  height: 40px;
+  border: 1px solid #557f50;
+  border-radius: 8px;
+  background: #557f50;
+  color: #fff;
+  font: 800 11px "Trebuchet MS", sans-serif;
+  cursor: pointer;
+}
+
 .greenhouse::before {
   content: "";
   position: absolute;

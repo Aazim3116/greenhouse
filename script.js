@@ -20,6 +20,7 @@ let careScore = 0;
 let gameScore = 0;
 let remainingTime = 180;
 let timerRunning = false;
+let challengeFinished = false;
 
 function updateHUD() {
   const matureCount = document.querySelectorAll(".growth-mature").length;
@@ -43,6 +44,15 @@ function updateHUD() {
     `${greenhouseTemperature}°C`;
   document.querySelector("#humidityStatus").textContent =
     document.querySelector(".status-item:nth-child(4) strong")?.textContent || "62%";
+
+  const healthyTarget = document.querySelector("#objectiveHealth");
+  const readyTarget = document.querySelector("#objectiveReady");
+  healthyTarget.textContent = `Healthy crops: ${Math.min(healthyPlots, 12)} / 12`;
+  readyTarget.textContent = `Ready crops: ${Math.min(matureCount, 8)} / 8`;
+  healthyTarget.classList.toggle("complete", healthyPlots >= 12);
+  readyTarget.classList.toggle("complete", matureCount >= 8);
+
+  evaluateChallenge(healthyPlots, matureCount);
 }
 
 function updateTimer() {
@@ -58,7 +68,43 @@ function updateTimer() {
   if (remainingTime === 0) {
     timerRunning = false;
     interactionHint.textContent = "Time's up - greenhouse session complete";
+    showChallengeResult(false);
   }
+}
+
+function evaluateChallenge(healthyPlots, matureCount) {
+  if (!timerRunning || challengeFinished) return;
+  if (healthyPlots >= 12 && matureCount >= 8) {
+    showChallengeResult(true);
+  }
+}
+
+function showChallengeResult(success) {
+  if (challengeFinished) return;
+  challengeFinished = true;
+  timerRunning = false;
+
+  const result = document.querySelector("#levelResult");
+  const resultKicker = document.querySelector("#resultKicker");
+  const resultTitle = document.querySelector("#resultTitle");
+  const resultText = document.querySelector("#resultText");
+  const minutes = Math.floor(remainingTime / 60);
+  const seconds = remainingTime % 60;
+
+  resultKicker.textContent = success ? "Level 1 Complete" : "Level 1 Incomplete";
+  resultTitle.textContent = success ? "Greenhouse Challenge Passed" : "Challenge Not Completed";
+  resultText.textContent = success
+    ? "You maintained enough healthy crops and reached the ready-crop target."
+    : "The timer expired before 12 healthy crops and 8 ready crops were achieved.";
+  document.querySelector("#resultScore").textContent = String(gameScore);
+  document.querySelector("#resultTime").textContent =
+    `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  document.querySelector("#resultHealth").textContent =
+    document.querySelector("#averageHealth").textContent;
+  result.classList.remove("hidden");
+  interactionHint.textContent = success
+    ? "Challenge complete - replay or adjust the greenhouse"
+    : "Challenge failed - replay Level 1";
 }
 
 function createPlant(crop) {
@@ -776,6 +822,11 @@ nextTutorial.addEventListener("click", () => {
 });
 
 skipTutorial.addEventListener("click", finishTutorial);
+
+document.querySelector("#retryLevel").addEventListener("click", () => {
+  window.location.reload();
+});
+
 renderTutorialStep();
 
 setPlayerPosition();
